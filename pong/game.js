@@ -1,6 +1,6 @@
 {
 const { W, H, LEFT, RIGHT, HALF, R, DT, WAYS, clamp } = Pong, $ = i => document.getElementById(i), cv = $('cv'), ctx = cv.getContext('2d');
-const o = { speed: 340, fog: 26, gap: .55, wobble: 55, wind: 0, grip: .65 }, WIN = 7, COL = { '-1': '#1a3fa8', 0: '#555555', 1: '#d06a00' };
+const o = { speed: 340, fog: 26, gap: .55, wobble: 55, wind: 0, grip: .65, exact: false }, WIN = 7, COL = { '-1': '#1a3fa8', 0: '#555555', 1: '#d06a00' };
 let tall = false, K = 1, state = 'idle', demo = false, w = null, pads = [H / 2, H / 2], aim = [H / 2, H / 2], score = [0, 0], dir = 1, left = 0, acc = 0, last = 0, ticks = 0, fc = null, flash = null, keys = {}, end = null;
 const you = () => demo ? 'The left computer' : 'You', foe = () => demo ? 'the right computer' : 'the computer';
 
@@ -86,12 +86,25 @@ for (const k in FMT) { const s = $('s-' + k), show = () => { o[k] = +s.value; $(
 $('c-wind').onchange = e => { o.wind = e.target.checked ? 90 : 0; $('windnote').hidden = !e.target.checked; replay(); };
 $('c-lost').onchange = e => { lost = e.target.checked; $('lostnote').hidden = !lost; aim0 = pads[0]; replay(); };
 function replay() { if (w) { dir = w.ball.vx > 0 ? 1 : -1; newPoint(); if (state === 'shown') state = 'play'; if (was === 'shown') was = 'play'; } names(); draw(); }
+$('kind').onchange = e => { o.exact = e.target.value === 'exact'; $('exactnote').hidden = !o.exact; replay(); }; $('kind').value = 'dots';
 $('c-land').onchange = $('c-ball').onchange = () => draw();
 $('c-wind').checked = $('c-lost').checked = $('c-land').checked = $('c-ball').checked = false;
 
 // ---- drawing
 const disc = (x, y, r) => { const [a, b] = pt(x, y); ctx.beginPath(); ctx.arc(a, b, r * K, 0, 7); };
 const box = (x, y, bw, bh) => { const [a, b] = pt(x, y), [c, d] = pt(x + bw, y + bh); ctx.fillRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); };
+// The exact cloud: one small picture of the density, stretched smoothly over the court.
+const pic = document.createElement('canvas'), pctx = pic.getContext('2d'); let dots = null;
+function smoke(g, colour, strength) {
+  const { CELL, COLS, ROWS, h } = Pong.Grid, a = g.image(), c = parseInt(colour.slice(1), 16);
+  if (!dots) { pic.width = COLS; pic.height = ROWS; dots = pctx.createImageData(COLS, ROWS); }
+  let top = 0; for (const v of a) if (v > top) top = v;
+  const d = dots.data; for (let i = 0, n = 0; i < a.length; i++, n += 4) { d[n] = c >> 16; d[n + 1] = c >> 8 & 255; d[n + 2] = c & 255; d[n + 3] = 255 * strength * Math.pow(a[i] / top, .75); }
+  pctx.putImageData(dots, 0, 0);
+  ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  if (tall) ctx.setTransform(0, -K, K, 0, 0, W * K); else ctx.setTransform(K, 0, 0, K, 0, 0);
+  ctx.drawImage(pic, 0, R - 2 * h, COLS * CELL, ROWS * h); ctx.restore();
+}
 function draw() {
   if (!cv.width) return;
   ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -101,10 +114,11 @@ function draw() {
   if (w) {
     if ($('c-land').checked && fc && !end) {
       const right = w.ball.vx > 0;
-      for (const b of fc) { const n = Array(25).fill(0); for (const y of b.ys) n[clamp(Math.floor(y / 20), 0, 24)]++; ctx.fillStyle = COL[Math.sign(b.wind)]; ctx.globalAlpha = .3; n.forEach((v, i) => { const len = v / b.ys.length * 420; box(right ? RIGHT - 6 - len : LEFT + 6, i * 20 + 1, len, 18); }); }
+      for (const b of fc) if (b.ys instanceof Float64Array) { ctx.fillStyle = COL[Math.sign(b.wind)]; ctx.globalAlpha = .3; const { h } = Pong.Grid; ctx.beginPath(); ctx.moveTo(...pt(right ? RIGHT - 6 : LEFT + 6, R)); b.ys.forEach((v, i) => { const len = Math.min(400, v / h * 8400); ctx.lineTo(...pt(right ? RIGHT - 6 - len : LEFT + 6 + len, R + (i + .5) * h)); }); ctx.lineTo(...pt(right ? RIGHT - 6 : LEFT + 6, H - R)); ctx.fill(); }
+      else { const n = Array(25).fill(0); for (const y of b.ys) n[clamp(Math.floor(y / 20), 0, 24)]++; ctx.fillStyle = COL[Math.sign(b.wind)]; ctx.globalAlpha = .3; n.forEach((v, i) => { const len = v / b.ys.length * 420; box(right ? RIGHT - 6 - len : LEFT + 6, i * 20 + 1, len, 18); }); }
     }
     const many = w.beliefs.length > 1;
-    for (const b of w.beliefs) { if (!b.on) continue; ctx.fillStyle = many ? COL[Math.sign(b.wind)] : COL[-1]; ctx.globalAlpha = (many ? .17 : .2) * (end ? .35 : 1); for (const p of b.p) { disc(p.x, p.y, 5); ctx.fill(); } }
+    for (const b of w.beliefs) { if (!b.on) continue; if (b.g) { smoke(b.g, many ? COL[Math.sign(b.wind)] : COL[-1], end ? .3 : many ? .7 : .9); continue; } ctx.fillStyle = many ? COL[Math.sign(b.wind)] : COL[-1]; ctx.globalAlpha = (many ? .17 : .2) * (end ? .35 : 1); for (const p of b.p) { disc(p.x, p.y, 5); ctx.fill(); } }
     if (w.ping && !end) { const age = (w.t - w.ping.t) / .5; if (age < 1) { ctx.globalAlpha = 1 - age; ctx.strokeStyle = '#111'; ctx.lineWidth = 2 * K; disc(w.ping.x, w.ping.y, 10 + 26 * age); ctx.stroke(); } }
     ctx.globalAlpha = 1;
     if (end) { ctx.strokeStyle = '#111'; ctx.lineWidth = 2 * K; ctx.beginPath(); w.path.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](...pt(...q))); ctx.stroke(); }
@@ -127,7 +141,7 @@ function draw() {
 
 // ---- experiment
 $('sim').onclick = () => {
-  const n = 200, got = WAYS.map(() => 0), set = { ...o }; let k = 0; $('sim').disabled = true; if (state !== 'idle') toggle();
+  const n = 200, got = WAYS.map(() => 0), set = { ...o, exact: false }; let k = 0; $('sim').disabled = true; if (state !== 'idle') toggle();
   const work = () => {
     const t = performance.now(); while (k < n && performance.now() - t < 30) { Pong.shot(set, 330).forEach((v, i) => got[i] += v); k++; }
     $('res').innerHTML = WAYS.map((x, i) => `<div><span>${x}</span><i style="width:${got[i] / k * 100}%"></i><b>${Math.round(got[i] / k * 100)}%</b></div>`).join('') + `<p class="small" style="margin-top:.9rem">${k < n ? `${k} shots so far…` : `Share of ${n} shots returned. Run it again and the numbers will move by a few points. Differences smaller than that are luck.`}</p>`;

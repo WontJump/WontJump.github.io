@@ -22,6 +22,8 @@ description: "AI-generated. A game of Pong where you never see the ball, only a 
       <h2>Show more</h2>
       <label class="ck"><input type="checkbox" id="c-land"> Where it may land</label>
       <label class="ck"><input type="checkbox" id="c-ball"> What is really there</label>
+      <label>The cloud is <select id="kind"><option value="dots">made of 320 guesses</option><option value="exact">worked out exactly</option></select></label>
+      <p class="small" id="exactnote" hidden>This is Bayes’ rule with no guesses. The darker a spot is, compared with the rest of the cloud, the more likely the ball covers it.</p>
     </div>
     <div>
       <h2>Make it harder</h2>
@@ -46,9 +48,10 @@ description: "AI-generated. A game of Pong where you never see the ball, only a 
 </section>
 <section class="lab two">
   <div><h3>What the cloud is</h3><p>Each dot is a guess at the ball’s position and velocity, and there are 320 of them. They move by the same random rules as the real ball. At each ping, guesses near the measurement are copied and the others die out. This is called a particle filter, and it approximates Bayes’ rule.</p></div>
+  <div><h3>The exact cloud</h3><p>Set the cloud to “worked out exactly” and there are no guesses. The game stores the probability of about 240,000 combinations of position and velocity, spreads it as time passes, and multiplies it by the evidence at each ping. The grid is fine but not infinitely fine, so there is still a small rounding error. Your paddle’s cloud, if it is unknown, is still made of guesses.</p></div>
   <div><h3>Silence is evidence</h3><p>You always notice when the ball meets a paddle. So if a guess reaches a paddle and nothing happens, that guess was wrong and it disappears. The cloud learns something even between pings.</p></div>
-  <div><h3>Can you trust the percentage?</h3><p>It is the share of guesses that would hit your paddle if you kept it still. In a test of about 35,000 shots at the starting settings, the ball came back as often as the percentage said, to within about three points.</p></div>
+  <div><h3>Can you trust the percentage?</h3><p>It is the share of the cloud that would hit your paddle if you kept it still. In a test of about 35,000 shots with 320 guesses at the starting settings, the ball came back as often as the percentage said, to within about three points.</p></div>
   <div><h3>With unknown wind</h3><p>No single percentage is right without odds for the wind. The game shows the lowest and highest chance over the winds still possible. These are called lower and upper probabilities. The computer picks the spot whose lowest chance is best.</p></div>
   <div><h3>With an unknown paddle</h3><p>There are now two clouds, and the percentage allows for both. Hitting the ball is evidence as well. It tells you that your paddle was where the ball was, so both clouds shrink at once.</p></div>
 </section>
-<script src="engine.js?v={{ site.time | date: '%s' }}"></script><script src="game.js?v={{ site.time | date: '%s' }}"></script>
+<script src="engine.js?v={{ site.time | date: '%s' }}"></script><script src="grid.js?v={{ site.time | date: '%s' }}"></script><script src="game.js?v={{ site.time | date: '%s' }}"></script>

@@ -69,21 +69,25 @@ const Pong = (() => {
   // A return says that the paddle was wherever the ball was. Pair each guess at the ball with a guess at the paddle that fits it.
   function meet(B, p) { const s = Math.floor(Math.random() * N); let near = B.q[s]; for (let i = 0; i < N; i++) { const q = B.q[(s + i) % N], d = Math.abs(q.y - p.y); if (d <= REACH) return { ...q }; if (d < Math.abs(near.y - p.y)) near = q; } return { ...near }; }
 
-  // o: { speed, fog, gap, wobble, wind, grip }. fog is the ping's error, gap the time between pings.
+  // With o.exact, a belief is a grid (see grid.js) in place of the guesses.
+  const gsettle = (w, B, avg) => { if (avg > 1e-25) B.like *= avg; else { B.like *= 1e-6; B.g.restart(w.ball, [w.o.fog * gauss(), w.o.fog * gauss()]); } };
+
+  // o: { speed, fog, gap, wobble, wind, grip, exact }. fog is the ping's error, gap the time between pings.
   function serve(o, dir) {
     const winds = o.wind ? [-o.wind, 0, o.wind] : [0], ball = {};
     launch(ball, dir, o);
     return { o, ball, wind: winds[Math.floor(Math.random() * winds.length)], t: 0, next: o.gap, ping: null, path: [[ball.x, ball.y]],
-      beliefs: winds.map(wind => ({ wind, like: 1, on: true, p: Array.from({ length: N }, () => { const p = {}; launch(p, dir, o); return p; }) })) };
+      beliefs: winds.map(wind => o.exact ? { wind, like: 1, on: true, g: new api.Grid(o, wind, dir) } : ({ wind, like: 1, on: true, p: Array.from({ length: N }, () => { const p = {}; launch(p, dir, o); return p; }) })) };
   }
   // Advance by one tick. Returns { side, y } when the ball reaches a paddle's line, otherwise null.
   function tick(w) {
     const o = w.o, b = w.ball; w.t += DT;
     move(b, w.wind, o.wobble); w.path.push([b.x, b.y]);
-    for (const B of w.beliefs) for (const p of B.p) move(p, B.wind, o.wobble);
+    for (const B of w.beliefs) if (!B.g) for (const p of B.p) move(p, B.wind, o.wobble);
     if (b.x <= LEFT || b.x >= RIGHT) return { side: b.x >= RIGHT ? 1 : 0, y: b.y };
     // Silence is evidence too: a guess that has already reached a paddle must be wrong.
     for (const B of w.beliefs) {
+      if (B.g) { gsettle(w, B, B.g.tick()); continue; }
       const live = B.p.filter(p => p.x > LEFT && p.x < RIGHT), n = live.length; if (n === N) continue;
       if (n) while (live.length < N) live.push(nudge({ ...live[Math.floor(Math.random() * n)] }));
       if (n) B.p = live;
@@ -92,7 +96,7 @@ const Pong = (() => {
     if (w.t >= w.next) {
       w.next += o.gap; w.ping = { x: b.x + o.fog * gauss(), y: b.y + o.fog * gauss(), t: w.t };
       const k = -.5 / (o.fog * o.fog + 1);
-      for (const B of w.beliefs) settle(w, B, resample(B, B.p.map(p => Math.exp(k * ((p.x - w.ping.x) ** 2 + (p.y - w.ping.y) ** 2)))));
+      for (const B of w.beliefs) if (B.g) gsettle(w, B, B.g.ping(w.ping.x, w.ping.y)); else settle(w, B, resample(B, B.p.map(p => Math.exp(k * ((p.x - w.ping.x) ** 2 + (p.y - w.ping.y) ** 2)))));
       if (w.me) sight(w);
     }
     rescale(w); return null;
@@ -101,6 +105,11 @@ const Pong = (() => {
   function hit(w, side, pad) {
     const line = side ? RIGHT : LEFT, lost = !side && w.me;
     for (const B of w.beliefs) {
+      if (B.g) {
+        const { avg, row } = B.g.hit(side, lost ? B.q.map(q => q.y) : [pad]); B.like *= avg || 1e-6;
+        if (lost) { const r = redraw(B.q, B.q.map(q => row.reduce((s, v, i) => Math.abs(api.Grid.yOf(i) - q.y) <= REACH ? s + v : s, 0))); if (r) B.q = r.out; }
+        continue;
+      }
       for (const p of B.p) p.at = fold(p.y + p.vy * (line - p.x) / p.vx);
       const at = B.p.map(p => p.at), fit = lost ? at.map(y => share(B.q.map(q => q.y), y)) : at.map(y => Math.abs(y - pad) <= REACH ? 1 : 0), ok = B.p.map((p, i) => fit[i] ? fit[i] * Math.exp(-.5 * ((line - p.x) / 12) ** 2) : 0);
       B.p.forEach((p, i) => { p.y = at[i]; delete p.at; });
@@ -123,15 +132,18 @@ const Pong = (() => {
       return y;
     });
   }
-  const share = (ys, c) => { let n = 0; for (const y of ys) if (Math.abs(y - c) <= REACH) n++; return n / ys.length; };
+  // A list of heights, or a density on the grid.
+  const share = (ys, c) => {
+    if (ys instanceof Float64Array) { const { h } = api.Grid; let n = 0; for (let i = 0; i < ys.length; i++) n += ys[i] * clamp((REACH - Math.abs(R + (i + .5) * h - c)) / h + .5, 0, 1); return Math.min(1, n); }
+     let n = 0; for (const y of ys) if (Math.abs(y - c) <= REACH) n++; return n / ys.length; };
   // Forecast for the paddle the ball is heading for: one list of landing heights for each belief still in play.
-  const forecast = w => w.beliefs.filter(b => b.on).map(b => ({ wind: b.wind, ys: landings(w, b) }));
+  const forecast = w => w.beliefs.filter(b => b.on).map(b => ({ wind: b.wind, ys: b.g ? b.g.land() : landings(w, b) }));
   // The same when the paddle is unknown too: let each guess at it run on until the ball arrives, still steering for the target.
   function chanceLost(w, target) {
     const v = w.beliefs.filter(b => b.on).map(B => {
-      const ys = landings(w, B), T = B.p.reduce((s, p) => s + Math.max(0, (LEFT - p.x) / p.vx), 0) / N, qs = B.q.map(q => ({ ...q }));
+      const ys = B.g ? B.g.land() : landings(w, B), T = B.g ? B.g.meanT() : B.p.reduce((s, p) => s + Math.max(0, (LEFT - p.x) / p.vx), 0) / N, qs = B.q.map(q => ({ ...q }));
       for (let t = T; t > 0; t -= .05) for (const q of qs) slide(q, target, w.o.grip, Math.min(t, .05));
-      return ys.reduce((s, y) => s + share(qs.map(q => q.y), y), 0) / N;
+      const at = qs.map(q => q.y); return B.g ? ys.reduce((s, p, i) => s + p * share(at, api.Grid.yOf(i)), 0) : ys.reduce((s, y) => s + share(at, y), 0) / N;
     });
     return [Math.min(...v), Math.max(...v)];
   }
@@ -143,7 +155,7 @@ const Pong = (() => {
     for (let c = HALF; c <= H - HALF; c += 6) { const v = chance(f, c)[0]; if (v > top + .004) { top = v; cs = [c]; } else if (v > top - .004 && c - cs[cs.length - 1] <= 6) cs.push(c); }
     return top <= 0 ? mean(f) : (cs[0] + cs[cs.length - 1]) / 2;
   }
-  const mean = f => { const a = f.flatMap(b => b.ys); return a.reduce((s, y) => s + y, 0) / a.length; };
+  const mean = f => { if (f[0].ys instanceof Float64Array) return f.reduce((s, b) => s + b.ys.reduce((c, p, i) => c + p * api.Grid.yOf(i), 0), 0) / f.length; const a = f.flatMap(b => b.ys); return a.reduce((s, y) => s + y, 0) / a.length; };
   const toward = (p, target, step) => clamp(p + clamp(target - p, -step, step), HALF, H - HALF);
 
   // ---- experiment: the same shots, received in four different ways
@@ -159,6 +171,6 @@ const Pong = (() => {
       for (let i = 0; i < pads.length; i++) pads[i] = toward(pads[i], aim[i], pace * DT);
     }
   }
-  return { W, H, LEFT, RIGHT, HALF, REACH, R, DT, N, WAYS, serve, tick, hit, forecast, chance, chanceLost, equip, steer, best, mean, toward, shot, clamp };
+  const api = { W, H, LEFT, RIGHT, HALF, REACH, R, DT, N, WAYS, serve, tick, hit, forecast, chance, chanceLost, equip, steer, best, mean, toward, shot, clamp }; return api;
 })();
 if (typeof module !== 'undefined') module.exports = Pong;
