@@ -1,40 +1,60 @@
 ---
 layout: page
-title: Sit amet
+title: CV
 permalink: /cv/
-description: Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+description: Education, research and other activities.
 ---
 
-<p class="page-intro">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
-
-<div class="cv-contact">
-  <a href="mailto:{{ site.author.email }}">Lorem ipsum</a>
-  <a href="https://github.com/{{ site.author.github }}">Dolor sit amet</a>
-</div>
-
-## Consectetur
+## Education
 
 <div class="cv-entry">
   <div>
-    <strong>Lorem ipsum dolor</strong>
-    <p>Consectetur adipiscing elit, sed do eiusmod tempor.</p>
+    <strong>University of Birmingham</strong>
+    <p>PhD in Computer Science, supervised by Sergey Goncharov and Sean Moss. I work on the semantics of imprecise probabilistic programming languages, using concurrent Markov categories.</p>
   </div>
-  <span>Lorem</span>
+  <span>2026–present</span>
 </div>
 
 <div class="cv-entry">
   <div>
-    <strong>Sit amet consectetur</strong>
-    <p>Adipiscing elit · Sed do eiusmod tempor: <em>Incididunt ut labore et dolore magna aliqua</em>.</p>
+    <strong>University of Oxford</strong>
+    <p>Master of Mathematics and Computer Science, with Distinction. This was the final year of a four-year integrated master’s that began with a BA in Mathematics.</p>
   </div>
+  <span>2022–2026</span>
 </div>
 
-## Adipiscing elit
+## Research
 
-Lorem ipsum · Dolor sit amet · Consectetur adipiscing · Elit sed do · Eiusmod tempor incididunt
+<div class="cv-entry">
+  <div>
+    <strong>Global Connect Fellowship, NTU Singapore</strong>
+    <p>A synthetic Radon–Nikodym theorem in semi-additive Markov categories, supervised by Rob Cornish.</p>
+  </div>
+  <span>2026</span>
+</div>
 
-## Sed do eiusmod
+<div class="cv-entry">
+  <div>
+    <strong>Master’s dissertation, University of Oxford</strong>
+    <p>Applications of monoidal topology to categorical probability, supervised by Ruben Van Belle and Sam Staton.</p>
+  </div>
+  <span>2025–2026</span>
+</div>
 
-Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+<div class="cv-entry">
+  <div>
+    <strong>Summer research project, University of Oxford</strong>
+    <p>The structure of the UK train network when weighted by ticket price, supervised by Timothy LaRock.</p>
+  </div>
+  <span>2024</span>
+</div>
 
-<p class="cv-note">Lorem ipsum {{ site.time | date: "%B %Y" }}. Duis aute irure dolor in reprehenderit.</p>
+## Other activities
+
+<div class="cv-entry">
+  <div>
+    <strong>Bloomberg B-Puzzled</strong>
+    <p>National finalist, after winning the Oxford heat.</p>
+  </div>
+  <span>2023</span>
+</div>

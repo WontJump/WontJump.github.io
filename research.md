@@ -1,23 +1,17 @@
 ---
 layout: page
-title: Ipsum
+title: Research
 permalink: /research/
-description: Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+description: Research interests in probability, computation and category theory.
 ---
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas faucibus mollis interdum. Nullam quis risus eget urna mollis ornare vel eu leo.
+<img class="portrait" src="{{ '/assets/images/will-jump.jpg' | relative_url }}" width="720" height="864" alt="Will Jump in an Oxford graduation gown, in front of the Schola Logicae door">
 
-## Dolor sit amet
+My primary research interests are in probability, computation and category theory. In particular, I'm currently thinking about:
 
-- Consectetur adipiscing elit
-- Vestibulum id ligula porta felis
-- Aenean lacinia bibendum nulla
-- Cras mattis consectetur purus
+- Weak distributive laws and concurrent monads
+- Markov categories for imprecise probability
+- A new foundation for probability theory called "Hap spaces"
+- Higher-order (imprecise!) probabilistic computation
 
-## Consectetur adipiscing
-
-Praesent commodo cursus magna, vel scelerisque nisl consectetur et. Donec sed odio dui. Etiam porta sem malesuada magna mollis euismod.
-
-## Integer posuere
-
-Morbi leo risus, porta ac consectetur ac, vestibulum at eros. Nulla vitae elit libero, a pharetra augue. [Aenean lacinia]({{ '/writing/' | relative_url }}) bibendum nulla sed consectetur.
+I'm also trying to come to terms with the new age of AI we are being thrown into... 2027 is going to be quite a year!

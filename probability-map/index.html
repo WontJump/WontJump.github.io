@@ -1,0 +1,142 @@
+---
+layout: default
+css: map
+title: What probability theory is for
+description: "AI-generated. An interactive metro map of where probability theory is used. Eleven coloured lines are areas of the theory, such as martingales and random matrices, and 65 stations are applications in computing, medicine, finance, physics and engineering. Click stations for the theorem, importance, caveats and sources, run small simulations, close a line to see what fails, take a random walk or play a quiz."
+---
+<div class="mhead">
+<h1>What probability theory is for</h1>
+<p class="ai"><b>AI-generated.</b> This page was researched, written and coded by Claude, an AI model. It may contain mistakes, and the ratings are the model’s own judgement.</p>
+<p>Each coloured line is an area of the theory. Each station is something in the world that runs on it, and the names in bold matter to the most people. White circles are interchanges, where areas meet. Computing is above the river, and everything else is below.</p>
+<div class="bar"><input id="q" type="search" placeholder="Search, e.g. entropy or MRI" aria-label="Search applications"><button id="walk">Take a random walk</button><button id="quiz">Play the quiz</button><span class="sub" id="seen" aria-live="polite"></span></div>
+</div>
+<div>
+<div id="key" role="group" aria-label="Lines"></div>
+<div id="shut" role="status"><span></span><button id="reopen">Reopen all</button></div>
+<div id="app"><div id="map"><svg id="svg" role="group" aria-label="Metro map of applications of probability theory"></svg></div>
+<aside id="side" tabindex="-1" aria-label="Details"></aside></div>
+</div>
+<section><div class="wrap">
+<h2>Nine stations make the strongest case for deep theory</h2>
+<p class="lead">They are widely used, they need graduate-level probability or more, and they were built directly on a theorem. They are in bold in the shaded corner. But look at the left side too: 15 of the 42 most widely used applications need only a first or second course.</p>
+<div class="scroll"><div class="grid" id="plane"></div></div>
+<div class="leg"><span class="w3">Built directly on the theorem</span><span class="w2">Shaped or tuned by theory</span><span class="w1">Explained by theory afterwards</span></div>
+</div></section>
+<section class="plane"><div class="wrap">
+<h2>Theory often waits decades for its use</h2>
+<p class="lead">For the 20 applications with a clear earlier result to point to, the median wait was about 35 years. Nobody funding Markov in 1906 could have named web search. The dates mark a key theorem and a key use, and other work always came between them.</p>
+<div class="tl" id="tl"></div>
+</div></section>
+<section><div class="wrap">
+<h2>What this says about justifying the subject</h2>
+<p class="lead">The usual defence of pure mathematics is a pipeline: foundations, theory, results, applications. The map supports it, with four amendments.</p>
+<div class="two">
+<div><h3>The pipeline runs both ways</h3><p>Telephone exchanges gave us queueing theory, nuclear physics gave us random matrices and Monte Carlo, and jittering grains gave us Brownian motion. Several of these then came back as applications in fields that had nothing to do with the first.</p></div>
+<div><h3>Portability is the real product</h3><p>The Marchenko–Pastur and Tracy–Widom family of results serves wireless, finance and genetics alike. Martingales serve codes, option prices and A/B tests. An application justifies one theorem, but a structure that keeps reappearing justifies a subject.</p></div>
+<div><h3>Reach and depth are different things</h3><p>Hash tables, primality tests and opinion polls use simple probability on an enormous scale. An honest defence of advanced theory should not borrow their importance. It should point to cases like polar codes, where the hard theorem is the design.</p></div>
+<div><h3>The map shows only the survivors</h3><p>Much of current probability is not here, because it has no application yet or may never have one. Applications justify keeping a broad stock of theory, since nobody predicted which parts would pay. They do not justify each part, and beauty and understanding have to carry some of the weight.</p></div>
+<div><h3>Where AI changes the argument</h3><p>If machines become good at proving things, the scarce skill moves to the two ends of the pipeline: choosing which structures are worth studying, and recognising one in an unfamiliar place. Arıkan saw a martingale inside a communication channel. That kind of recognition is most of what this map records.</p></div>
+<div><h3>Others on the same question</h3><p>Jeremy Avigad’s essay <a href="https://arxiv.org/abs/2603.03684">Mathematicians in the age of AI</a> argues that the profession should engage with the technology now. Quanta’s <a href="https://quantamagazine.org/is-ai-the-end-of-math-as-we-know-it-20261005">Is AI the end of math as we know it?</a> asks mathematicians to say in public why they do it. The companion map, <a href="../track-b-map/">Track B underground</a>, asks the same of logic, semantics and verification.</p></div>
+</div></div></section>
+<section class="how"><div class="wrap two">
+<div><h3>How the ratings were made</h3><p>Reach, depth and dependence are judgements made by Claude while researching this page, not measurements. Reach runs from a specialist niche (1) to billions of people or whole industries (5). Depth runs from a first course (1) to research level (5). You will disagree with some of them, and that is a good use of the map.</p></div>
+<div><h3>How far to trust the sources</h3><p>Every reference was checked to exist, with its title, author and year, but most were not read in full. Where a page gives a figure, it comes from the source listed or from its abstract. The choice of 65 applications is a selection and leans towards computing.</p></div>
+</div></section>
+<script src="../assets/js/tube.js"></script><script src="data.js"></script><script src="layout-data.js"></script><script src="toys.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),A=Object.fromEntries(APPS.map(a=>[a.id,a])),LK=Object.keys(LINES),side=$('side'),svg=$('svg');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,wide=matchMedia('(min-width:1001px)');
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('pm-'+k));localStorage.setItem('pm-'+k,JSON.stringify(v))}catch(e){return null}};
+let sel='pol',closed=[],seen=new Set((store('seen')||[]).filter(i=>A[i])),Q=null,timer=null,raf=0;
+
+// ---------- map
+let fresh=true;
+const map=tubeMap(svg,{LINES,APPS,AREAS,LAY,banks:["Computing above", "The rest of the world below"]});
+$('key').innerHTML=LK.map(k=>`<button data-l="${k}" style="--c:${LINES[k].col}"><i></i><span>${LINES[k].n}</span></button>`).join('');
+const isShut=a=>a.c.some(k=>closed.includes(k));
+function paint(){const q=$('q').value.trim().toLowerCase(),hideAns=Q&&Q.i<Q.L.length&&Q.pick==null;let on=null,rails=null;
+  const hits=q?new Set(APPS.filter(a=>[a.n,a.t,a.p,AREAS[a.g],...[...a.c,...a.s].map(k=>LINES[k].n)].join(' ').toLowerCase().includes(q)).map(a=>a.id)):null;
+  if(Q){const a=Q.i<Q.L.length&&Q.L[Q.i];if(a){on=new Set([a.id]);rails=hideAns?[]:a.c}}
+  else if(hits){on=hits;rails=[]}
+  else if(fresh);
+  else if(LINES[sel]){on=new Set(APPS.filter(a=>a.c.includes(sel)).map(a=>a.id));rails=[sel]}
+  else if(A[sel]){rails=A[sel].c;on=new Set([sel,...rails.flatMap(k=>LAY.L[k].o)])}
+  svg.querySelectorAll('.st').forEach(e=>{const i=e.dataset.s;e.classList.toggle('fade',!!on&&!on.has(i));e.classList.toggle('sel',i===sel||!!(Q&&Q.L[Q.i]?.id===i));e.classList.toggle('shut',isShut(A[i]));e.classList.toggle('seen',seen.has(i))});
+  svg.querySelectorAll('.rail').forEach(e=>{const k=e.dataset.l;e.classList.toggle('off',closed.includes(k));e.style.opacity=rails&&!rails.includes(k)?.14:1});
+  $('key').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.l===sel&&!Q);b.classList.toggle('shut',closed.includes(b.dataset.l));b.setAttribute('aria-pressed',b.dataset.l===sel)});
+  $('seen').textContent=hits?hits.size+(hits.size===1?' match':' matches'):seen.size?'Visited '+seen.size+' of '+APPS.length:'';
+  const n=APPS.filter(isShut).length,s=$('shut');s.style.display=closed.length?'flex':'none';
+  if(closed.length)s.firstChild.textContent=`Closed: ${closed.map(k=>LINES[k].n).join(', ')}. ${n} of ${APPS.length} applications lose something they are built on, including ${APPS.filter(a=>isShut(a)&&a.r===5).length} of the 21 with the widest reach.`}
+
+// ---------- panel
+const pips=(v,m)=>`<span class="num">${v}/${m}</span>`;
+const RT=['','Specialist niche','One field','Several fields','Whole industries','Billions of people'],DT=['','First course','Second course','Graduate course','Advanced graduate','Research level'],WT=['','Explained afterwards','Shaped by theory','Built on the theorem'];
+const lnb=(k,s)=>`<button class="ln ${s?'sup':''}" data-l="${k}" style="--c:${LINES[k].col}"><i></i>${LINES[k].n}</button>`;
+const X='<button class="x" data-x>Close</button>';
+function station(a){const near=[...new Set(a.c.flatMap(k=>{const o=LAY.L[k].o,i=o.indexOf(a.id);return[o[i-1],o[i+1]]}))].filter(Boolean);
+  return`<div class="top"><div><span class="sub">${AREAS[a.g]}</span><h3>${a.n}</h3></div>${X}</div><div class="lns">${a.c.map(k=>lnb(k)).join('')}${a.s.map(k=>lnb(k,1)).join('')}</div>${a.s.length?'<span class="sub">Blue: built on it. Grey: helps.</span>':''}
+  <p class="thm">${a.t}</p><p>${a.p}</p><div class="met"><div>Reach ${pips(a.r,5)}<span>${RT[a.r]}</span></div><div>Depth ${pips(a.d,5)}<span>${DT[a.d]}</span></div><div>Dependence ${pips(a.w,3)}<span>${WT[a.w]}</span></div></div>
+  <p class="note">${a.h}</p>${a.y?`<p><b>${a.y[0]}</b> ${a.y[1]}<br><b>${a.y[2]}</b> ${a.y[3]}</p>`:''}
+  <button class="main" data-l="${a.c[0]}">Play with ${LINES[a.c[0]].n.toLowerCase().replace('poisson','Poisson').replace('bayes','Bayes')}</button>
+  <div><span class="sub">Next stops</span><div class="stops">${near.map(i=>`<button data-s="${i}">${A[i].n}</button>`).join('')}</div></div>
+  <div><span class="sub">Sources</span><ul class="refs">${a.f.map(([t,u])=>`<li><a href="${u}">${t}</a></li>`).join('')}</ul></div>`}
+function line(k){const l=LINES[k],T=TOYS[k],on=APPS.filter(a=>a.c.includes(k)),sup=APPS.filter(a=>a.s.includes(k)),sh=closed.includes(k);
+  return`<div class="top"><div style="--c:${l.col}" class="ln-h"><span class="sub">Line with ${on.length} stations</span><h3>${l.n}</h3></div>${X}</div><p>${l.b}</p>
+  <div><p class="thm" style="margin-bottom:8px">${T.t}</p><canvas id="cv" aria-label="${T.t}"></canvas></div><p class="out" id="out"></p>${T.sl?`<label>${T.sl[0]}: <span id="sv">${T.sl[4]}</span><input id="sl" type="range" min="${T.sl[1]}" max="${T.sl[2]}" step="${T.sl[3]}" value="${T.sl[4]}"></label>`:''}<p class="sub" style="font-weight:400">${T.q}</p>
+  <div class="lns"><button id="again">Start again</button><button data-c="${k}" class="${sh?'main':''}">${sh?'Reopen this line':'Close this line'}</button></div>
+  <p class="note"><b>Core results.</b> ${l.k}.</p>
+  <div><span class="sub">Built on it</span><div class="stops">${on.map(a=>`<button data-s="${a.id}">${a.n}</button>`).join('')}</div></div>
+  <div><span class="sub">Helped by it</span><div class="stops">${sup.map(a=>`<button data-s="${a.id}">${a.n}</button>`).join('')}</div></div>`}
+function toy(k){cancelAnimationFrame(raf);const T=TOYS[k],cv=$('cv'),c=cv.getContext('2d'),S={},pr=document.createElement('i');side.append(pr);
+  const res=v=>{pr.style.color=v;return getComputedStyle(pr).color},C={col:res(LINES[k].col),ink:res('var(--ink)'),mute:res('var(--mute)'),soft:res('var(--soft)')};pr.remove();
+  const start=()=>{T.init($('sl')?+$('sl').value:0,S)};start();
+  const frame=()=>{const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return'';if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return T.draw(c,w,h,S,C)};
+  const jump=()=>{let r='';for(let i=0;i<(k==='sde'?140:160);i++)r=frame();$('out').textContent=r};
+  let n=0;const loop=()=>{if(!cv.isConnected)return;const r=frame();if(n++%6===0)$('out').textContent=r;raf=requestAnimationFrame(loop)};
+  const go=()=>still?jump():loop();const t=T.sl&&$('sl');if(t)t.oninput=()=>{$('sv').textContent=t.value;start();if(still)jump()};$('again').onclick=()=>{start();if(still)jump()};go()}
+function show(id,quiet){sel=id;Q=null;if(!quiet)fresh=false;if(A[id]&&!seen.has(id)&&!quiet){seen.add(id);store('seen',[...seen])}
+  cancelAnimationFrame(raf);side.innerHTML=A[id]?station(A[id]):line(id);side.scrollTop=0;if(!quiet){side.classList.add('open');try{history.replaceState(null,'','#'+(A[id]?id:'line-'+id))}catch(e){}}
+  if(LINES[id])toy(id);paint()}
+function stop(){clearInterval(timer);timer=null;$('walk').textContent='Take a random walk';$('tok').style.display='none'}
+const open=id=>{stop();$('q').value='';show(id)};
+const toMap=id=>{open(id);$('key').scrollIntoView({behavior:still?'auto':'smooth'});reveal(id)};
+function reveal(id){if(!A[id])return;const m=$('map'),x=map.toX(LAY.P[id][0]);if(m.scrollWidth>m.clientWidth)m.scrollTo({left:x-m.clientWidth/2,behavior:still?'auto':'smooth'})}
+
+// ---------- random walk
+$('walk').onclick=()=>{if(timer)return stop();$('q').value='';let at=A[sel]?sel:'pr';map.park(at,A[at].c[0]);$('tok').style.display='';$('walk').textContent='Stop walking';show(at);
+  timer=setInterval(()=>{const a=A[at],k=a.c[Math.floor(Math.random()*a.c.length)],o=LAY.L[k].o,i=o.indexOf(at),n=[o[i-1],o[i+1]].filter(Boolean);const to=n[Math.floor(Math.random()*n.length)];map.drive(at,to,k,still?0:1100);at=to;show(at);
+    const y=svg.getBoundingClientRect().top+map.toY(LAY.P[at][1]),lim=wide.matches?innerHeight:innerHeight*.38;if(y<60||y>lim-40)scrollBy({top:y-lim/2,behavior:still?'auto':'smooth'});reveal(at)},3200)};
+
+// ---------- quiz
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function ask(){cancelAnimationFrame(raf);side.classList.add('open');const a=Q.L[Q.i];
+  if(!a){const best=Math.max(store('best')||0,Q.s);store('best',best);side.innerHTML=`<div class="top"><h3>${Q.s} out of ${Q.L.length}</h3>${X}</div><p>${Q.s>8?'You could drive this train.':Q.s>5?'A solid commuter. The misses are worth a visit.':'Plenty of stations left to explore. Try riding one line from end to end.'}</p>${Q.miss.length?`<div><span class="sub">Worth another look</span><div class="stops">${Q.miss.map(i=>`<button data-s="${i}">${A[i].n}</button>`).join('')}</div></div>`:''}<p class="sub">Best so far: ${best}</p><button class="main" id="more">Play again</button>`;$('more').onclick=quiz;paint();return}
+  const d=Q.pick!=null;side.innerHTML=`<div class="top"><span class="sub">Question ${Q.i+1} of ${Q.L.length}. Score ${Q.s}</span>${X}</div><h3>${a.n}</h3><p>Which area of probability is this built on?</p><div class="opt">${Q.O.map(k=>`<button data-o="${k}" ${d?'disabled':''} class="${d?(a.c.includes(k)?'yes':k===Q.pick?'no':''):''}">${LINES[k].n}</button>`).join('')}</div>${d?`<p class="thm">${Q.pick&&a.c.includes(Q.pick)?'Correct':'Not this time'}. ${a.t}.</p><p>${a.p}</p><button class="main" id="next">${Q.i+1<Q.L.length?'Next question':'See your score'}</button>`:''}`;
+  if(d){$('next').onclick=()=>{Q.i++;Q.pick=null;opts();ask()};$('next').focus({preventScroll:true})}
+  else side.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{Q.pick=b.dataset.o;if(a.c.includes(Q.pick))Q.s++;else Q.miss.push(a.id);ask()});side.scrollTop=0;paint();reveal(a.id)}
+function opts(){const a=Q.L[Q.i];if(a)Q.O=mix([mix(a.c)[0],...mix(LK.filter(k=>!a.c.includes(k)&&!a.s.includes(k))).slice(0,3)])}
+function quiz(){stop();$('q').value='';Q={L:mix(APPS).slice(0,10),i:0,s:0,pick:null,miss:[]};opts();ask()}
+$('quiz').onclick=quiz;
+
+// ---------- lower sections
+const PR=['','A niche','One field','Several fields','Industries','Billions'];
+$('plane').innerHTML=[5,4,3,2,1].map(r=>`<div class="h">${PR[r]}</div>`+[1,2,3,4,5].map(d=>`<div class="${r>3&&d>3?'hot':''}">${APPS.filter(a=>a.r===r&&a.d===d).sort((a,b)=>b.w-a.w).map(a=>`<button class="chip w${a.w}" data-j="${a.id}">${a.n}</button>`).join('')}</div>`).join('')).join('')+'<div class="h">Reach ↑<br>Depth →</div>'+DT.slice(1).map(t=>`<div class="h">${t}</div>`).join('');
+const pc=y=>(y-1884)/158*100;
+$('tl').innerHTML=APPS.filter(a=>a.y).sort((a,b)=>(b.y[2]-b.y[0])-(a.y[2]-a.y[0])).map(a=>{const[p,,q]=a.y;return`<button data-j="${a.id}" title="${a.y[0]}: ${a.y[1]}. ${a.y[2]}: ${a.y[3]}." style="--c:${LINES[a.c[0]].col}"><span>${a.n}</span><span class="tr"><i style="left:${pc(p)}%;width:${Math.max(1,pc(q)-pc(p))}%"></i><em style="right:${101-pc(p)}%">${p}</em><em style="left:${pc(q)+1}%">${q}</em></span><b>${q-p} years</b></button>`}).join('');
+
+// ---------- events
+document.addEventListener('click',e=>{const b=e.target.closest('[data-s],[data-l],[data-c],[data-x],[data-j]');if(!b)return;const d=b.dataset;
+  if('x'in d){stop();side.classList.remove('open');cancelAnimationFrame(raf);if(Q){Q=null;show(sel,1);side.classList.remove('open')}return}
+  if(d.c){closed=closed.includes(d.c)?closed.filter(k=>k!==d.c):[...closed,d.c];const y=side.scrollTop;show(d.c);side.scrollTop=y;return}
+  if(d.j)return toMap(d.j);if(d.s){open(d.s);return}if(d.l)open(d.l)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.st');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(g.dataset.s);side.focus({preventScroll:true})}});
+$('reopen').onclick=()=>{closed=[];show(sel,1)};
+$('q').oninput=()=>{stop();if(Q){Q=null;show(sel,1)}paint()};
+$('q').onkeydown=e=>{if(e.key==='Enter'){const f=svg.querySelector('.st:not(.fade)');if(f&&$('q').value.trim())open(f.dataset.s)}};
+const fromHash=()=>{const h=location.hash.slice(1),i=h.replace(/^line-/,'');return h.startsWith('line-')?LINES[i]&&i:A[i]&&i};
+addEventListener('hashchange',()=>{const h=fromHash();if(h&&h!==sel)open(h)});
+const boot=d=>{d=d||{};closed=(d.closed||[]).filter(k=>LINES[k]);const h=fromHash();if(d.sel&&(A[d.sel]||LINES[d.sel]))sel=d.sel;if(d.sel)fresh=false;show(h||sel,!h)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({sel,closed}));hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>

@@ -1,0 +1,156 @@
+---
+layout: default
+css: zigzag
+title: "Zigzag: prove category theory by pulling strings"
+description: "AI-generated. A puzzle game that turns Dan Marsden’s paper Category Theory Using String Diagrams into 53 levels. Every move is a step of a Lean 4 proof."
+---
+<h1>Zigzag</h1>
+<p class="ai"><b>AI-generated.</b> The code, text and Lean proofs in this game were written by Claude, an AI model. It may contain mistakes.</p>
+<p class="intro">Prove category theory by pulling strings. The levels follow Dan Marsden’s paper <a href="https://arxiv.org/abs/1401.7220">Category Theory Using String Diagrams</a>, section by section.</p>
+<div class="game">
+  <section id="stage">
+    <canvas id="cv" aria-label="String diagram puzzle board"></canvas>
+    <div id="toast" role="status"></div>
+    <div id="win" hidden><div class="card"><h2>Proved ∎</h2><div id="wstmt" class="m"></div><ol id="wlog"></ol><div class="row"><button class="b" id="next">Next lemma</button><button class="b" id="wcopy">Copy Lean proof</button><button class="b" id="stay">Look at it</button></div></div></div>
+  </section>
+  <aside>
+    <div class="chs" id="chs" aria-label="Chapters"></div>
+    <div><h3 id="chname"></h3><p id="chabout" class="mute"></p></div>
+    <div class="lv" id="lvs"></div>
+    <div><p id="ref" class="ref"></p><h2 id="lname"></h2><p id="stmt" class="m"></p><p id="part" class="part" hidden></p></div>
+    <div class="eq"><figure><canvas id="tl" width="300" height="300"></canvas>start</figure><b>=</b><figure><canvas id="tr" width="300" height="300"></canvas>goal</figure></div>
+    <p id="blurb"></p>
+    <div class="row"><button class="b" id="undo">Undo</button><button class="b" id="reset">Reset</button><button class="b" id="hbtn">Hint</button></div>
+    <p id="hint" hidden></p>
+    <div><h3>Rules you can apply</h3><ul id="mv"></ul></div>
+    <div><h3>Proof so far</h3><ol id="log"></ol></div>
+    <details id="leanbox"><summary>The same proof in Lean</summary><div class="row"><button class="b" id="copy">Copy Lean</button></div><pre id="lean" class="code"></pre></details>
+    <details id="kernbox"><summary>The kernel these proofs use (ZigzagLean/Kernel.lean)</summary><div class="row"><button class="b" id="kcopy">Copy kernel</button></div><pre id="kern" class="code">import Mathlib.CategoryTheory.Adjunction.Basic
+import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts
+
+/-!
+# The Zigzag kernel
+
+A Zigzag diagram is read bottom to top as a composite `layer₀ ≫ layer₁ ≫ ⋯` of morphisms.
+Each layer is the component of one bead, cup or cap, mapped by the functors on the strings
+to its left.
+
+Every move in the game is a rewrite by exactly one of these lemmas, lifted into its context
+(`Functor.congr_map` for the strings to its left, `reassoc_of%` for the layers above it):
+
+* triangle identity: `Adjunction.left_triangle_components`, `Adjunction.right_triangle_components`
+* interchange: `NatTrans.naturality`, `Adjunction.unit_naturality`, `Adjunction.counit_naturality`
+* mate: `Zigzag.mate_cup`, `Zigzag.mate_cap`
+* Eckmann–Hilton: `Zigzag.eckmann_hilton`
+
+The tactics `rule_triangle`, `rule_interchange`, `rule_mate` and `rule_eh` each take one such
+lifted lemma and rewrite with it; the game writes one of them for every move you make.
+-/
+
+open CategoryTheory
+
+namespace Zigzag
+
+universe v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+
+/-- The mate `α* : G&#x27; ⟶ G` of `α : F ⟶ F&#x27;`, for `F ⊣ G` and `F&#x27; ⊣ G&#x27;`.
+In the game it is the bead `α` drawn upside down. -/
+def mate {F F&#x27; : C ⥤ D} {G G&#x27; : D ⥤ C} (adj : F ⊣ G) (adj&#x27; : F&#x27; ⊣ G&#x27;) (α : F ⟶ F&#x27;) :
+    G&#x27; ⟶ G where
+  app Y := adj.unit.app (G&#x27;.obj Y) ≫ G.map (α.app (G&#x27;.obj Y)) ≫ G.map (adj&#x27;.counit.app Y)
+  naturality X Y f := by
+    dsimp
+    simp only [Category.assoc, ← Functor.map_comp]
+    rw [← adj&#x27;.counit_naturality, ← α.naturality_assoc]
+    simp only [Functor.map_comp]
+    erw [adj.unit_naturality_assoc]
+
+@[simp] lemma mate_app {F F&#x27; : C ⥤ D} {G G&#x27; : D ⥤ C} (adj : F ⊣ G) (adj&#x27; : F&#x27; ⊣ G&#x27;)
+    (α : F ⟶ F&#x27;) (Y : D) :
+    (mate adj adj&#x27; α).app Y =
+      adj.unit.app (G&#x27;.obj Y) ≫ G.map (α.app (G&#x27;.obj Y)) ≫ G.map (adj&#x27;.counit.app Y) := rfl
+
+/-- Mate rule at a cup: a bead on the right arm of `η` equals its mate on the left arm of `η&#x27;`. -/
+theorem mate_cup {F F&#x27; : C ⥤ D} {G G&#x27; : D ⥤ C} (adj : F ⊣ G) (adj&#x27; : F&#x27; ⊣ G&#x27;) (α : F ⟶ F&#x27;)
+    (X : C) :
+    adj.unit.app X ≫ G.map (α.app X) = adj&#x27;.unit.app X ≫ (mate adj adj&#x27; α).app (F&#x27;.obj X) := by
+  simp only [mate_app]
+  erw [← adj.unit_naturality_assoc]
+  simp only [← Functor.map_comp]
+  congr 2
+  simp
+
+/-- Mate rule at a cap: a bead on the left arm of `ε&#x27;` equals its mate on the right arm of `ε`. -/
+theorem mate_cap {F F&#x27; : C ⥤ D} {G G&#x27; : D ⥤ C} (adj : F ⊣ G) (adj&#x27; : F&#x27; ⊣ G&#x27;) (α : F ⟶ F&#x27;)
+    (Y : D) :
+    α.app (G&#x27;.obj Y) ≫ adj&#x27;.counit.app Y = F.map ((mate adj adj&#x27; α).app Y) ≫ adj.counit.app Y := by
+  simp only [mate_app, Functor.map_comp, Category.assoc]
+  simp
+
+/-- Eckmann–Hilton: endomorphisms of the identity functor commute. -/
+theorem eckmann_hilton (α β : 𝟭 C ⟶ 𝟭 C) (X : C) :
+    α.app X ≫ β.app X = β.app X ≫ α.app X := by
+  simpa using β.naturality (α.app X)
+
+/-- Remove an identity left behind by a triangle identity. -/
+macro &quot;zz_tidy&quot; : tactic =&gt; `(tactic| first
+  | simp only [Category.id_comp, Category.comp_id]
+  | erw [Category.comp_id]
+  | erw [Category.id_comp])
+
+/-- Rewrite the goal with one lifted kernel equation, in either direction, anywhere in the
+composite, then tidy identities. Fails unless that closes the goal. The last alternative
+removes every copy of the left-hand side from both sides of the goal: needed when you insert a
+zigzag next to an identical one, since `rw` would only find one of them. -/
+macro &quot;zz_rw &quot; h:term : tactic =&gt; `(tactic| (
+  have hh := $h
+  try simp only [Functor.map_comp, Functor.map_id, Functor.id_map, Functor.id_obj,
+    Functor.comp_map, Functor.comp_obj, NatTrans.comp_app] at hh
+  first
+  | (rw [reassoc_of% hh]; done)
+  | (rw [hh]; done)
+  | (rw [← reassoc_of% hh]; done)
+  | (rw [← hh]; done)
+  | (rw [reassoc_of% hh]; zz_tidy; done)
+  | (rw [hh]; zz_tidy; done)
+  | (erw [reassoc_of% hh]; done)
+  | (erw [hh]; done)
+  | (erw [← reassoc_of% hh]; done)
+  | (erw [← hh]; done)
+  | (erw [reassoc_of% hh]; zz_tidy; done)
+  | (erw [hh]; zz_tidy; done)
+  | (simp only [reassoc_of% hh, hh, Category.id_comp, Category.comp_id]; done)))
+
+macro &quot;rule_triangle &quot; h:term : tactic =&gt; `(tactic| zz_rw $h)
+macro &quot;rule_interchange &quot; h:term : tactic =&gt; `(tactic| zz_rw $h)
+macro &quot;rule_mate &quot; h:term : tactic =&gt; `(tactic| zz_rw $h)
+macro &quot;rule_eh &quot; h:term : tactic =&gt; `(tactic| zz_rw $h)
+macro &quot;rule_axiom &quot; h:term : tactic =&gt; `(tactic| zz_rw $h)
+macro &quot;rule_hyp &quot; h:term : tactic =&gt; `(tactic| zz_rw $h)
+
+end Zigzag
+</pre></details>
+  </aside>
+</div>
+<section class="about">
+  <h2>Every move is an equation</h2>
+  <div class="rules">
+    <div><b>Strings are functors, regions are categories</b><p>Read the diagram bottom to top. Each horizontal slice is a composite of functors, and each bead, cup or cap is a natural transformation between slices.</p></div>
+    <div><b>Bends are units and counits</b><p>A cup is a unit η : 1 ⇒ GF and a cap is a counit ε : FG ⇒ 1, for an adjunction F ⊣ G.</p></div>
+    <div><b>Pull a zigzag flat: triangle identity</b><p>εF ∘ Fη = 1 and Gε ∘ ηG = 1. Only a cup directly below a cap of the same adjunction will straighten.</p></div>
+    <div><b>Pull a bead up or down: interchange</b><p>Two pieces that share no string can swap heights. Strings never cross, because Cat has no braiding.</p></div>
+    <div><b>Pull a bead around a bend: mate</b><p>A bead next to a cup or cap can move to the bend’s other arm. It flips upside down into its mate α*, and the bend changes adjunction.</p></div>
+    <div><b>Merges and births: laws</b><p>A monad’s μ merges two strings and η starts one from nothing. Their laws, and facts like “h is a homomorphism”, are rules too, and every rule works in both directions. Drag one node onto the other to use a law.</p></div>
+    <div><b>Universal properties</b><p>Some levels open with a fixed first step, such as “two maps into Y × Z are equal if they agree after each projection”. That leaves one or more diagrams for you to finish.</p></div>
+  </div>
+  <h2>Every move is also a line of Lean</h2>
+  <div class="rules">
+    <div><b>Diagrams are morphisms</b><p>Each position prints as a Mathlib morphism: the layers composed bottom to top, each one the component of a bead, cup or cap under the functors to its left.</p></div>
+    <div><b>Moves are rewrites</b><p>Each move adds one step to a <code>calc</code> proof: a rule tactic given one kernel lemma, such as <code>Adjunction.left_triangle_components</code>, naturality, or the two mate lemmas, lifted into place with <code>congr_map</code>.</p></div>
+    <div><b>Checked against Mathlib</b><p>Each of the 53 levels has a complete proof that compiles. In 52 levels, every move the game allows from every reachable position also compiles as its own lemma: 1,263 moves. “Conjugate pairs” never runs out of positions, because you can always insert another zigzag, so 600 of its moves were checked.</p></div>
+  </div>
+  <p class="src">Based on Dan Marsden, <a href="https://arxiv.org/abs/1401.7220">Category Theory Using String Diagrams</a>. The eight chapters follow the paper’s sections in order, plus a chapter of extras. A diagram here is a term: a stack of layers, each one a bead, merge, cup or cap. The game only lets you rewrite that term by the rules above, so the steps it records are a proof.</p>
+</section>
+<script src="game.js"></script>

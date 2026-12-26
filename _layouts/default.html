@@ -5,36 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {% seo %}
     <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+    {% if page.css %}<link rel="stylesheet" href="{{ '/assets/css/' | append: page.css | append: '.css' | relative_url }}?v={{ site.time | date: '%s' }}">{% endif %}
     <link rel="alternate" type="application/atom+xml" title="{{ site.title }}" href="{{ '/feed.xml' | relative_url }}">
     {% if page.math %}{% include math.html %}{% endif %}
   </head>
-  <body>
+  <body{% if page.css %} class="wide"{% endif %}>
     <a class="skip-link" href="#content">Skip to content</a>
-    <header class="site-header">
-      <div class="shell header-inner">
-        <a class="site-name" href="{{ '/' | relative_url }}">{{ site.title }}</a>
-        <nav aria-label="Primary navigation">
-          <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>Home</a>
-          <a href="{{ '/writing/' | relative_url }}"{% if page.url contains '/writing/' %} aria-current="page"{% endif %}>Writing</a>
-          <a href="{{ '/research/' | relative_url }}"{% if page.url == '/research/' %} aria-current="page"{% endif %}>Research</a>
-          <a href="{{ '/cv/' | relative_url }}"{% if page.url == '/cv/' %} aria-current="page"{% endif %}>CV</a>
-        </nav>
-      </div>
-    </header>
+    <nav class="site-header" aria-label="Primary navigation">
+      <a class="site-name" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+      <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>home</a>
+      <a href="{{ '/research/' | relative_url }}"{% if page.url == '/research/' %} aria-current="page"{% endif %}>research</a>
+      <a href="{{ '/cv/' | relative_url }}"{% if page.url == '/cv/' %} aria-current="page"{% endif %}>cv</a>
+    </nav>
 
-    <main id="content" class="shell content">
+    <main id="content" class="content">
       {{ content }}
     </main>
 
     <footer class="site-footer">
-      <div class="shell footer-inner">
-        <p>© {{ 'now' | date: '%Y' }} Will Jump</p>
-        <div>
-          <a href="https://github.com/{{ site.author.github }}">GitHub</a>
-          <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
-          <a href="mailto:{{ site.author.email }}">Email</a>
-        </div>
-      </div>
+      <a href="https://github.com/{{ site.author.github }}">GitHub</a>
+      <a href="{{ '/rss/' | relative_url }}">RSS</a>
     </footer>
   </body>
 </html>

@@ -1,40 +1,23 @@
 ---
 layout: default
-title: Lorem
-description: Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+title: Will Jump
+description: Blog posts and projects by Will Jump.
 ---
 
-<section class="intro">
-  <p class="eyebrow">Lorem ipsum · Dolor sit amet</p>
-  <h1>Lorem ipsum</h1>
-  <p class="lede">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus posuere velit aliquet.</p>
-  <div class="intro-links">
-    <a class="text-link" href="{{ '/research/' | relative_url }}">Lorem</a>
-    <a class="text-link" href="{{ '/cv/' | relative_url }}">Ipsum dolor</a>
-    <a class="text-link" href="mailto:{{ site.author.email }}">Sit amet</a>
-  </div>
-</section>
+<h1 class="section">Blog Posts</h1>
 
-<section class="home-section">
-  <div class="section-heading">
-    <h2>Lorem ipsum</h2>
-    <a href="{{ '/writing/' | relative_url }}">Dolor sit</a>
-  </div>
-  {% if site.posts.size > 0 %}
-  <ol class="post-list">
-    {% for post in site.posts limit:5 %}
-      <li>
-        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%d %b %Y" }}</time>
-        <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
-      </li>
-    {% endfor %}
-  </ol>
-  {% else %}
-  <p class="muted">Lorem ipsum dolor sit amet.</p>
-  {% endif %}
-</section>
+<ul class="post-list">
+{% for post in site.posts %}
+  <li><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%d %b %Y" }}</time> <a href="{{ post.url | relative_url }}">{{ post.title }}</a></li>
+{% endfor %}
+</ul>
 
-<section class="home-section note">
-  <h2>Consectetur adipiscing</h2>
-  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed posuere consectetur est at lobortis. Donec ullamcorper nulla non metus auctor fringilla.</p>
-</section>
+<h2 class="section">AI-Generated</h2>
+
+<p>Everything in this section was written and coded by Claude, an AI model, and not by me: two interactive train maps of what a subject is used for, and a puzzle game about string diagrams.</p>
+
+<ul class="post-list">
+  <li><time datetime="2026-12-26">26 Dec 2026</time> <a href="{{ '/probability-map/' | relative_url }}">What probability theory is for</a></li>
+  <li><time datetime="2026-12-26">26 Dec 2026</time> <a href="{{ '/track-b-map/' | relative_url }}">What Track B theoretical computer science is for</a></li>
+  <li><time datetime="2026-12-15">15 Dec 2026</time> <a href="{{ '/zigzag/' | relative_url }}">Zigzag: prove category theory by pulling strings</a></li>
+</ul>
