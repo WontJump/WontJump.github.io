@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Will Jump
-description: Blog posts and projects by Will Jump.
+description: Willem (Will) Jump is a PhD student in theoretical computer science at the University of Birmingham, working on probability, computation and category theory.
 ---
 
 <h1 class="section">Blog Posts</h1>
