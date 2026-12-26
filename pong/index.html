@@ -21,12 +21,15 @@ description: "AI-generated. A game of Pong where you never see the ball, only a 
     <div>
       <h2>Show more</h2>
       <label class="ck"><input type="checkbox" id="c-land"> Where it may land</label>
-      <label class="ck"><input type="checkbox" id="c-ball"> The real ball</label>
+      <label class="ck"><input type="checkbox" id="c-ball"> What is really there</label>
     </div>
     <div>
       <h2>Make it harder</h2>
       <label class="ck"><input type="checkbox" id="c-wind"> Unknown wind</label>
       <p class="small" id="windnote" hidden>The wind blows one of three ways for the whole point. You are not told how likely each one is, so there are three clouds and not one. A cloud is dropped when the evidence fits another at least 50 times better.</p>
+      <label class="ck"><input type="checkbox" id="c-lost"> Unknown paddle</label>
+      <div id="lostnote" hidden><p class="small">Your controls cut out at random and you are not told when, so your paddle is a cloud too. The darker it is, the more likely your paddle covers that spot. The small arrow shows where you are steering. Each ping also gives a rough reading of your paddle.</p>
+      <label>Controls work <output id="o-grip"></output><input type="range" id="s-grip" min="0.2" max="1" step="0.05" value="0.65"></label></div>
       <label>Ping error <output id="o-fog"></output><input type="range" id="s-fog" min="5" max="80" step="1" value="26"></label>
       <label>Time between pings <output id="o-gap"></output><input type="range" id="s-gap" min="0.2" max="1.6" step="0.05" value="0.55"></label>
       <label>Wobble in flight <output id="o-wobble"></output><input type="range" id="s-wobble" min="0" max="160" step="5" value="55"></label>
@@ -37,7 +40,7 @@ description: "AI-generated. A game of Pong where you never see the ball, only a 
 </div>
 <section class="lab">
   <h2>What is the best way to play?</h2>
-  <p>This fires 200 shots with your settings and lets four players receive each one. All four move at the same speed. The last one can see the ball, so it shows what the fog costs the others.</p>
+  <p>This fires 200 shots with your settings and lets four players receive each one. All four move at the same speed. The last one can see the ball, so it shows what the fog costs the others. They all know where their own paddles are.</p>
   <button id="sim">Simulate 200 shots</button>
   <div id="res" aria-live="polite"></div>
 </section>
@@ -46,5 +49,6 @@ description: "AI-generated. A game of Pong where you never see the ball, only a 
   <div><h3>Silence is evidence</h3><p>You always notice when the ball meets a paddle. So if a guess reaches a paddle and nothing happens, that guess was wrong and it disappears. The cloud learns something even between pings.</p></div>
   <div><h3>Can you trust the percentage?</h3><p>It is the share of guesses that would hit your paddle if you kept it still. In a test of about 35,000 shots at the starting settings, the ball came back as often as the percentage said, to within about three points.</p></div>
   <div><h3>With unknown wind</h3><p>No single percentage is right without odds for the wind. The game shows the lowest and highest chance over the winds still possible. These are called lower and upper probabilities. The computer picks the spot whose lowest chance is best.</p></div>
+  <div><h3>With an unknown paddle</h3><p>There are now two clouds, and the percentage allows for both. Hitting the ball is evidence as well. It tells you that your paddle was where the ball was, so both clouds shrink at once.</p></div>
 </section>
 <script src="engine.js?v={{ site.time | date: '%s' }}"></script><script src="game.js?v={{ site.time | date: '%s' }}"></script>

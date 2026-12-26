@@ -34,13 +34,14 @@ const Pong = (() => {
   // Move a copied guess slightly, so that copies do not sit on top of each other.
   const nudge = p => { p.x = clamp(p.x + 2 * gauss(), LEFT + .1, RIGHT - .1); p.y = clamp(p.y + 2 * gauss(), R, H - R); p.vx += 1.5 * gauss(); p.vy += 2.5 * gauss(); return p; };
   // Draw a new set of guesses in proportion to their weights. Returns the average weight, or 0 if none fit.
-  function resample(B, w) {
+  function redraw(list, w) {
     let sum = 0; for (const v of w) sum += v;
-    if (!(sum > 1e-200)) return 0;
+    if (!(sum > 1e-200)) return null;
     const out = [], step = sum / N; let u = Math.random() * step, c = w[0], i = 0;
-    for (let n = 0; n < N; n++, u += step) { while (u > c && i < N - 1) c += w[++i]; const p = B.p[i]; out.push({ x: p.x, y: p.y, vx: p.vx, vy: p.vy }); }
-    B.p = out.map(nudge); return sum / N;
+    for (let n = 0; n < N; n++, u += step) { while (u > c && i < N - 1) c += w[++i]; out.push({ ...list[i] }); }
+    return { out, avg: sum / N };
   }
+  function resample(B, w) { const r = redraw(B.p, w); if (!r) return 0; B.p = r.out.map(nudge); return r.avg; }
   // Rarely, no guess fits the evidence. Then start again from a fresh ping.
   function restart(w, B) {
     const q = w.ball, dir = Math.sign(w.ball.vx), s = w.o.speed;
@@ -49,7 +50,26 @@ const Pong = (() => {
   const settle = (w, B, avg) => { if (avg) B.like *= avg; else { B.like *= 1e-6; restart(w, B); } };
   function rescale(w) { const m = Math.max(...w.beliefs.map(b => b.like)) || 1; for (const b of w.beliefs) { b.like = Math.max(b.like / m, 1e-30); b.on = b.like > .02; } }
 
-  // o: { speed, fog, gap, wobble, wind }. fog is the ping's error, gap the time between pings.
+  // ---- an unknown paddle: the controls cut out at random, for half a second on average, and nobody is told.
+  // o.grip is the share of the time they work. The paddle has its own guesses, B.q, each with a height and whether the controls work.
+  const PACE = 600, OUT = .5, DRIFT = 22;
+  function slide(q, target, grip, dt) {
+    if (Math.random() < (q.on ? (1 - grip) / (grip * OUT) : 1 / OUT) * dt) q.on = !q.on || grip === 1;
+    if (q.on) q.y += clamp(target - q.y, -PACE * dt, PACE * dt);
+    q.y = clamp(q.y + DRIFT * Math.sqrt(dt) * gauss(), HALF, H - HALF);
+  }
+  // Each point starts with the paddle's position known, but not whether the controls work.
+  function equip(w, y) { const q = () => ({ y, on: Math.random() < w.o.grip }); w.me = q(); w.beliefs.forEach(B => { B.q = Array.from({ length: N }, q); }); }
+  function steer(w, target) { slide(w.me, target, w.o.grip, DT); for (const B of w.beliefs) for (const q of B.q) slide(q, target, w.o.grip, DT); }
+  // A ping reads the paddle's height too, with the same error.
+  function sight(w) {
+    w.ping.me = w.me.y + w.o.fog * gauss(); const k = -.5 / (w.o.fog * w.o.fog + 1);
+    for (const B of w.beliefs) { const r = redraw(B.q, B.q.map(q => Math.exp(k * (q.y - w.ping.me) ** 2))); if (r) { B.q = r.out; B.like *= r.avg; } else B.q.forEach(q => { q.y = clamp(w.me.y + w.o.fog * gauss(), HALF, H - HALF); }); }
+  }
+  // A return says that the paddle was wherever the ball was. Pair each guess at the ball with a guess at the paddle that fits it.
+  function meet(B, p) { const s = Math.floor(Math.random() * N); let near = B.q[s]; for (let i = 0; i < N; i++) { const q = B.q[(s + i) % N], d = Math.abs(q.y - p.y); if (d <= REACH) return { ...q }; if (d < Math.abs(near.y - p.y)) near = q; } return { ...near }; }
+
+  // o: { speed, fog, gap, wobble, wind, grip }. fog is the ping's error, gap the time between pings.
   function serve(o, dir) {
     const winds = o.wind ? [-o.wind, 0, o.wind] : [0], ball = {};
     launch(ball, dir, o);
@@ -73,19 +93,21 @@ const Pong = (() => {
       w.next += o.gap; w.ping = { x: b.x + o.fog * gauss(), y: b.y + o.fog * gauss(), t: w.t };
       const k = -.5 / (o.fog * o.fog + 1);
       for (const B of w.beliefs) settle(w, B, resample(B, B.p.map(p => Math.exp(k * ((p.x - w.ping.x) ** 2 + (p.y - w.ping.y) ** 2)))));
+      if (w.me) sight(w);
     }
     rescale(w); return null;
   }
   // The ball came off a paddle, which everybody notices.
   function hit(w, side, pad) {
-    const line = side ? RIGHT : LEFT;
+    const line = side ? RIGHT : LEFT, lost = !side && w.me;
     for (const B of w.beliefs) {
       for (const p of B.p) p.at = fold(p.y + p.vy * (line - p.x) / p.vx);
-      const at = B.p.map(p => p.at), ok = B.p.map((p, i) => Math.abs(at[i] - pad) <= REACH ? Math.exp(-.5 * ((line - p.x) / 12) ** 2) : 0);
-      B.p.forEach((p, i) => p.y = at[i]);
+      const at = B.p.map(p => p.at), fit = lost ? at.map(y => share(B.q.map(q => q.y), y)) : at.map(y => Math.abs(y - pad) <= REACH ? 1 : 0), ok = B.p.map((p, i) => fit[i] ? fit[i] * Math.exp(-.5 * ((line - p.x) / 12) ** 2) : 0);
+      B.p.forEach((p, i) => { p.y = at[i]; delete p.at; });
       const avg = resample(B, ok);
       if (avg) B.like *= avg; else { B.like *= 1e-6; for (const p of B.p) { p.y = clamp(pad + (Math.random() * 2 - 1) * REACH, R, H - R); p.vx = (side ? 1 : -1) * w.o.speed; p.vy = 0; } }
-      for (const p of B.p) bounce(p, side, pad, w.o);
+      if (lost) B.q = B.p.map(p => { const q = meet(B, p); bounce(p, side, q.y, w.o); return q; });
+      else for (const p of B.p) bounce(p, side, pad, w.o);
     }
     bounce(w.ball, side, pad, w.o); w.ball.y = clamp(w.ball.y, R, H - R); w.path = [[w.ball.x, w.ball.y]]; w.ping = null; w.next = w.t + w.o.gap; rescale(w);
   }
@@ -104,6 +126,15 @@ const Pong = (() => {
   const share = (ys, c) => { let n = 0; for (const y of ys) if (Math.abs(y - c) <= REACH) n++; return n / ys.length; };
   // Forecast for the paddle the ball is heading for: one list of landing heights for each belief still in play.
   const forecast = w => w.beliefs.filter(b => b.on).map(b => ({ wind: b.wind, ys: landings(w, b) }));
+  // The same when the paddle is unknown too: let each guess at it run on until the ball arrives, still steering for the target.
+  function chanceLost(w, target) {
+    const v = w.beliefs.filter(b => b.on).map(B => {
+      const ys = landings(w, B), T = B.p.reduce((s, p) => s + Math.max(0, (LEFT - p.x) / p.vx), 0) / N, qs = B.q.map(q => ({ ...q }));
+      for (let t = T; t > 0; t -= .05) for (const q of qs) slide(q, target, w.o.grip, Math.min(t, .05));
+      return ys.reduce((s, y) => s + share(qs.map(q => q.y), y), 0) / N;
+    });
+    return [Math.min(...v), Math.max(...v)];
+  }
   // The lowest and highest chance, over the beliefs, that a paddle held at c returns the ball.
   const chance = (f, c) => { const v = f.map(b => share(b.ys, c)); return [Math.min(...v), Math.max(...v)]; };
   // The paddle position with the best chance, judged by the worst belief when there are several.
@@ -128,6 +159,6 @@ const Pong = (() => {
       for (let i = 0; i < pads.length; i++) pads[i] = toward(pads[i], aim[i], pace * DT);
     }
   }
-  return { W, H, LEFT, RIGHT, HALF, REACH, R, DT, N, WAYS, serve, tick, hit, forecast, chance, best, mean, toward, shot, clamp };
+  return { W, H, LEFT, RIGHT, HALF, REACH, R, DT, N, WAYS, serve, tick, hit, forecast, chance, chanceLost, equip, steer, best, mean, toward, shot, clamp };
 })();
 if (typeof module !== 'undefined') module.exports = Pong;

@@ -1,6 +1,6 @@
 {
 const { W, H, LEFT, RIGHT, HALF, R, DT, WAYS, clamp } = Pong, $ = i => document.getElementById(i), cv = $('cv'), ctx = cv.getContext('2d');
-const o = { speed: 340, fog: 26, gap: .55, wobble: 55, wind: 0 }, WIN = 7, COL = { '-1': '#1a3fa8', 0: '#555555', 1: '#d06a00' };
+const o = { speed: 340, fog: 26, gap: .55, wobble: 55, wind: 0, grip: .65 }, WIN = 7, COL = { '-1': '#1a3fa8', 0: '#555555', 1: '#d06a00' };
 let tall = false, K = 1, state = 'idle', demo = false, w = null, pads = [H / 2, H / 2], aim = [H / 2, H / 2], score = [0, 0], dir = 1, left = 0, acc = 0, last = 0, ticks = 0, fc = null, flash = null, keys = {}, end = null;
 const you = () => demo ? 'The left computer' : 'You', foe = () => demo ? 'the right computer' : 'the computer';
 
@@ -17,7 +17,8 @@ function names() {
 }
 
 // ---- one point
-function newPoint() { w = Pong.serve(o, dir); dir = -dir; fc = Pong.forecast(w); end = null; flash = null; ticks = 0; names(); }
+let lost = false;
+function newPoint() { w = Pong.serve(o, dir); if (lost) Pong.equip(w, pads[0]); dir = -dir; fc = Pong.forecast(w); end = null; flash = null; ticks = 0; names(); }
 function tick() {
   const e = Pong.tick(w);
   if (e) {
@@ -29,18 +30,19 @@ function tick() {
     // Computers know only the cloud and the pings. They wait in the middle when the ball is going away.
     aim[1 - s] = H / 2; aim[s] = $('foe').value === 'ping' && !(demo && s === 0) ? (w.ping ? w.ping.y : H / 2) : Pong.best(fc); say();
   }
-  const push = (keys.down ? 1 : 0) - (keys.up ? 1 : 0); if (push && !demo) aim0 = clamp(pads[0] + push * 60, 0, H);
-  pads[0] = Pong.toward(pads[0], demo ? aim[0] : aim0, (demo ? 330 : 900) * DT);
+  const push = (keys.down ? 1 : 0) - (keys.up ? 1 : 0); if (push && !demo) aim0 = w.me ? clamp(aim0 + push * 600 * DT, HALF, H - HALF) : clamp(pads[0] + push * 60, 0, H);
+  if (w.me) { Pong.steer(w, goal()); pads[0] = w.me.y; } else pads[0] = Pong.toward(pads[0], goal(), (demo ? 330 : 900) * DT);
   pads[1] = Pong.toward(pads[1], aim[1], 330 * DT);
   if (flash && (flash.t -= DT * 2.5) <= 0) flash = null;
 }
 let aim0 = H / 2;
+const goal = () => clamp(demo ? aim[0] : aim0, HALF, H - HALF);
 function say() {
   names();
-  if (state === 'shown') { const m = end.by < 1 ? 'by a whisker' : `by ${end.by}`; $('odds').textContent = end.side ? `${demo ? 'The right computer' : 'The computer'} missed ${m}. The line shows where the ball really went.` : `${you()} missed ${m}. The line shows where the ball really went.`; return; }
+  if (state === 'shown') { const m = end.by < 1 ? 'by a whisker' : `by ${end.by}`; $('odds').textContent = end.side ? `${demo ? 'The right computer' : 'The computer'} missed ${m}. The line shows where the ball really went.` : `${you()} missed ${m}. The line shows where the ball really went${w.me ? ', and the outline is where the paddle really was' : ''}.`; return; }
   const s = w.ball.vx > 0 ? 1 : 0;
   if (s && !demo) { $('odds').textContent = 'The ball is on its way to the computer.'; return; }
-  const [a, b] = Pong.chance(fc, pads[s]).map(v => Math.round(v * 100)), who = demo ? `${s ? 'Right' : 'Left'} computer’s chance of a return` : 'Chance of a return if you stay there';
+  const [a, b] = (w.me && !s ? Pong.chanceLost(w, goal()) : Pong.chance(fc, pads[s])).map(v => Math.round(v * 100)), who = demo ? `${s ? 'Right' : 'Left'} computer’s chance of a return` : w.me ? 'Chance of a return if you keep steering there' : 'Chance of a return if you stay there';
   $('odds').textContent = `${who}: ${a === b ? a + '%' : `between ${a}% and ${b}%`}`;
 }
 
@@ -77,12 +79,15 @@ addEventListener('keydown', e => {
   if (KEY[e.key] && state !== 'idle') { keys[KEY[e.key]] = true; e.preventDefault(); }
   else if (e.key === ' ' && (state !== 'idle' || paused())) { toggle(); e.preventDefault(); }
 });
-addEventListener('keyup', e => { if (KEY[e.key]) { keys[KEY[e.key]] = false; aim0 = pads[0]; } });
-const FMT = { fog: v => '±' + v, gap: v => (+v).toFixed(2) + ' s', wobble: v => v === '0' ? 'none' : v, speed: v => v };
+addEventListener('keyup', e => { if (KEY[e.key]) { keys[KEY[e.key]] = false; if (!w || !w.me) aim0 = pads[0]; } });
+const FMT = { fog: v => '±' + v, gap: v => (+v).toFixed(2) + ' s', wobble: v => v === '0' ? 'none' : v, speed: v => v, grip: v => Math.round(v * 100) + '% of the time' };
 for (const k in FMT) { const s = $('s-' + k), show = () => { o[k] = +s.value; $('o-' + k).textContent = FMT[k](s.value); }; s.oninput = show; show(); }
-$('c-wind').onchange = e => { o.wind = e.target.checked ? 90 : 0; $('windnote').hidden = !e.target.checked; if (w) { dir = w.ball.vx > 0 ? 1 : -1; newPoint(); if (state === 'shown') state = 'play'; if (was === 'shown') was = 'play'; } names(); draw(); };
+// Switching a setting on or off replays the point, since the clouds have to start again.
+$('c-wind').onchange = e => { o.wind = e.target.checked ? 90 : 0; $('windnote').hidden = !e.target.checked; replay(); };
+$('c-lost').onchange = e => { lost = e.target.checked; $('lostnote').hidden = !lost; aim0 = pads[0]; replay(); };
+function replay() { if (w) { dir = w.ball.vx > 0 ? 1 : -1; newPoint(); if (state === 'shown') state = 'play'; if (was === 'shown') was = 'play'; } names(); draw(); }
 $('c-land').onchange = $('c-ball').onchange = () => draw();
-$('c-wind').checked = $('c-land').checked = $('c-ball').checked = false;
+$('c-wind').checked = $('c-lost').checked = $('c-land').checked = $('c-ball').checked = false;
 
 // ---- drawing
 const disc = (x, y, r) => { const [a, b] = pt(x, y); ctx.beginPath(); ctx.arc(a, b, r * K, 0, 7); };
@@ -106,7 +111,17 @@ function draw() {
     if (end || $('c-ball').checked) { ctx.fillStyle = '#111'; disc(w.ball.x, w.ball.y, R); ctx.fill(); }
     if (flash) { ctx.globalAlpha = flash.t; ctx.strokeStyle = '#111'; ctx.lineWidth = 3 * K; disc(flash.side ? RIGHT : LEFT, flash.y, 8 + 22 * (1 - flash.t)); ctx.stroke(); ctx.globalAlpha = 1; }
   }
-  ctx.fillStyle = demo ? '#222' : '#a11d10'; box(LEFT - 14, pads[0] - HALF, 10, 2 * HALF);
+  ctx.fillStyle = ctx.strokeStyle = demo ? '#222' : '#a11d10';
+  if (w && w.me) {
+    // Shade each spot by the chance that the paddle covers it.
+    const on = w.beliefs.filter(b => b.on), n = Array(101).fill(0);
+    for (const b of on) for (const q of b.q) { n[Math.round((q.y - HALF) / 5)]++; n[Math.min(100, Math.round((q.y + HALF) / 5))]--; }
+    let c = 0; for (let i = 0; i < 100; i++) { c += n[i]; if (c > 0) { const k = c / (on.length * Pong.N), mix = demo ? [34, 34, 34] : [161, 29, 16]; ctx.fillStyle = `rgb(${mix.map(v => Math.round(255 - (255 - v) * k))})`; box(LEFT - 14, i * 5, 10, 5.4); } }
+    ctx.fillStyle = demo ? '#222' : '#a11d10';
+    const g = goal(), [x0, y0] = pt(LEFT + 2, g), [x1, y1] = pt(LEFT + 14, g - 7), [x2, y2] = pt(LEFT + 14, g + 7); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.fill();
+    if (w.ping && w.ping.me !== undefined && !end) { const age = (w.t - w.ping.t) / .5; if (age < 1) { ctx.globalAlpha = 1 - age; ctx.lineWidth = 2 * K; disc(LEFT - 9, w.ping.me, 10 + 14 * age); ctx.stroke(); ctx.globalAlpha = 1; } }
+    if (end || $('c-ball').checked) { const [a, b] = pt(LEFT - 15, pads[0] - HALF), [e, f] = pt(LEFT - 3, pads[0] + HALF); ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5 * K; ctx.strokeRect(Math.min(a, e), Math.min(b, f), Math.abs(e - a), Math.abs(f - b)); }
+  } else box(LEFT - 14, pads[0] - HALF, 10, 2 * HALF);
   ctx.fillStyle = '#222'; box(RIGHT + 4, pads[1] - HALF, 10, 2 * HALF);
 }
 
@@ -121,5 +136,5 @@ $('sim').onclick = () => {
   work();
 };
 new ResizeObserver(fit).observe($('stage').parentElement); fit();
-window.__pong = { get s() { return { state, score, w, pads, tall, demo, end }; }, step(n) { for (let i = 0; i < n && state === 'play'; i++) tick(); draw(); return state; }, aim(y) { aim0 = y; } };
+window.__pong = { get s() { return { state, score, w, pads, tall, demo, end, aim0, lost }; }, step(n) { for (let i = 0; i < n && state === 'play'; i++) tick(); draw(); return state; }, aim(y) { aim0 = y; } };
 }
