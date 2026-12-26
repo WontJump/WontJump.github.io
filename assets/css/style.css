@@ -60,7 +60,8 @@ time { font-size: .9em; font-variant-numeric: tabular-nums; white-space: nowrap;
 .prose img { max-width: 100%; height: auto; }
 .prose .portrait { float: right; width: 230px; margin: .4rem 0 1.5rem 2.4rem; }
 .prose blockquote { margin: 1.8rem 0; padding-left: 1.2rem; border-left: 2px solid var(--line); color: #555; }
-.prose code { font: .87em var(--mono); }
+.prose code { font: .87em var(--mono); overflow-wrap: anywhere; }
+.prose pre code { overflow-wrap: normal; }
 .prose pre { overflow-x: auto; margin: 1.8rem 0; padding: 1rem 1.2rem; background: #f7f7f7; line-height: 1.55; }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 3rem 0; }
 

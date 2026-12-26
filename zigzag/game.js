@@ -679,7 +679,8 @@ function bead(ctx,x,y,name,col,glow,al,sc,sy,rot){if((sc??1)<=0.02||(al??1)<=0.0
   if(glow){ctx.save();ctx.translate(0,0);ctx.beginPath();ctx.roundRect(-w/2-7,-h/2-7,w+14,h+14,BR+7);ctx.fillStyle='rgba(161,29,16,.16)';ctx.fill();ctx.restore()}
   shape();ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle=INK;ctx.stroke();
   ctx.fillStyle=INK;ctx.font=BF;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,0,1);ctx.restore()}
-function label(ctx,t,x,y,col,sz,al){ctx.globalAlpha=al??1;ctx.font=`italic ${sz||16}px ${SERIF}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.globalAlpha=1}
+let FS=1; // larger lettering on small boards
+function label(ctx,t,x,y,col,sz,al){ctx.globalAlpha=al??1;ctx.font=`italic ${(sz||16)*FS}px ${SERIF}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.globalAlpha=1}
 const wcol=l=>lv.WI[l]?.col||'#888';
 function drawG(ctx,G,reg,o){
   o=o||{};
@@ -714,6 +715,8 @@ function candFor(h){const a=posOf(cur,h);if(!a)return[];return curM.filter(m=>!m
   if(h.t==='n'&&(!d||Math.hypot(d.x,d.y)<8)&&m.cons&&m.cons.includes(+h.u)&&m.kind==='rule'){const ps=m.cons.map(u=>anyPos(cur,u)).filter(Boolean);let cx=0,cy=0;ps.forEach(q=>{cx+=q.x;cy+=q.y});cx/=ps.length;cy/=ps.length;d={x:cx-a.x,y:cy-a.y};if(Math.hypot(d.x,d.y)<10)d={x:0,y:-36}}
   return d?{m,d}:null}).filter(c=>c&&Math.hypot(c.d.x,c.d.y)>8)}
 cv.addEventListener('pointerdown',e=>{if(anim||!document.getElementById('win').hidden)return;const p=toW(e),h=pickH(p,e.pointerType==='touch');if(!h)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={h,p0:p,c:candFor(h),t:0,m:null,v:{x:0,y:0}};cv.classList.add('drag')});
+// A finger on a string or bead drags it. Anywhere else on the board scrolls the page.
+cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&!anim&&document.getElementById('win').hidden&&pickH(toW(e.touches[0]),true))e.preventDefault()},{passive:false});
 cv.addEventListener('pointermove',e=>{const p=toW(e);if(!drag){hover=anim?null:pickH(p,e.pointerType==='touch');cv.style.cursor=hover?'grab':'default';return}
   const v={x:p.x-drag.p0.x,y:p.y-drag.p0.y};drag.v=v;let best=null,bt=0;for(const c of drag.c){const dd=c.d.x*c.d.x+c.d.y*c.d.y,dot=v.x*c.d.x+v.y*c.d.y,cos=dot/Math.sqrt(dd)/(Math.hypot(v.x,v.y)||1);if(cos>0.5){const t=dot/dd;if(t>bt){bt=t;best=c}}}
   drag.m=best?best.m:null;drag.t=best?Math.min(1,bt):0});
@@ -722,7 +725,7 @@ function release(e){if(!drag)return;const d=drag;drag=null;cv.classList.remove('
   else if(moved<5){if(d.c.length===1)apply(d.c[0].m,0);else if(d.c.length>1)say('More than one rule moves this. Pull it in the direction you want, or pick a rule from the list.');else say(nothingMsg())}
   else if(d.m)anim={m:d.m,t0:performance.now(),from:d.t,to:0};
   else if(moved>25)say(nothingMsg())}
-function nothingMsg(){const b=curM.find(m=>m.blocked);return b?`No rule moves it that way. Note: ${b.eq.replace(/<[^>]+>/g,'')}.`:'No rule moves it that way. Hover a rule in the list to see what it does.'}
+function nothingMsg(){const b=curM.find(m=>m.blocked);return b?`No rule moves it that way. Note: ${b.eq.replace(/<[^>]+>/g,'')}.`:'No rule moves it that way. '+(matchMedia('(hover:none)').matches?'The rules that apply are listed below the board.':'Hover a rule in the list to see what it does.')}
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);cv.addEventListener('pointerleave',()=>{hover=null});
 function apply(m,from){anim={m,t0:performance.now(),from:from||0,to:1}}
 function commit(m){undo.push({S,log:log.slice(),h:hists[pi].slice()});hists[pi].push(m);log.push(`<b>${m.rule}</b> <span class="m">${m.eq}</span>`);logs[pi]=log;setState(m.S2);renderLog();
@@ -744,8 +747,8 @@ function frame(now){
   }catch(err){console.error(err);anim=null;drag=null}
   requestAnimationFrame(frame);
 }
-function arrow(ctx,a,d,txt){const l=Math.hypot(d.x,d.y),ux=d.x/l,uy=d.y/l,L=Math.min(l,70),bx=a.x+ux*L,by=a.y+uy*L;ctx.save();ctx.strokeStyle=ctx.fillStyle=ACC;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.x+ux*16,a.y+uy*16);ctx.lineTo(bx,by);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(bx+ux*8,by+uy*8);ctx.lineTo(bx-uy*6,by+ux*6);ctx.lineTo(bx+uy*6,by-ux*6);ctx.fill();ctx.restore();ctx.font='14px Helvetica,Arial,sans-serif';ctx.textAlign=ux<-0.3?'right':ux>0.3?'left':'center';ctx.textBaseline=uy<-0.3?'bottom':uy>0.3?'top':'middle';ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.95)';const tx=bx+ux*14,ty=by+uy*14;ctx.strokeText(txt,tx,ty);ctx.fillStyle=INK;ctx.fillText(txt,tx,ty)}
-function fit(){const d=devicePixelRatio||1,w=cv.clientWidth;cv.width=Math.round(w*d);cv.height=Math.round(w*d);K=cv.width/W}
+function arrow(ctx,a,d,txt){const l=Math.hypot(d.x,d.y),ux=d.x/l,uy=d.y/l,L=Math.min(l,70),bx=a.x+ux*L,by=a.y+uy*L;ctx.save();ctx.strokeStyle=ctx.fillStyle=ACC;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.x+ux*16,a.y+uy*16);ctx.lineTo(bx,by);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(bx+ux*8,by+uy*8);ctx.lineTo(bx-uy*6,by+ux*6);ctx.lineTo(bx+uy*6,by-ux*6);ctx.fill();ctx.restore();ctx.font=`${14*FS}px Helvetica,Arial,sans-serif`;ctx.textAlign=ux<-0.3?'right':ux>0.3?'left':'center';ctx.textBaseline=uy<-0.3?'bottom':uy>0.3?'top':'middle';ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.95)';const tx=bx+ux*14,ty=by+uy*14;ctx.strokeText(txt,tx,ty);ctx.fillStyle=INK;ctx.fillText(txt,tx,ty)}
+function fit(){const d=devicePixelRatio||1,w=cv.clientWidth;cv.width=Math.round(w*d);cv.height=Math.round(w*d);K=cv.width/W;FS=w<480?1.35:1}
 const ro=new ResizeObserver(fit);ro.observe(cv);
 
 // ---------- checking: every reachable move, and a solution ----------

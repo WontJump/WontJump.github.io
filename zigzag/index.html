@@ -14,13 +14,13 @@ description: "AI-generated. A puzzle game that turns Dan Marsden’s paper Categ
     <div id="win" hidden><div class="card"><h2>Proved ∎</h2><div id="wstmt" class="m"></div><ol id="wlog"></ol><div class="row"><button class="b" id="next">Next lemma</button><button class="b" id="wcopy">Copy Lean proof</button><button class="b" id="stay">Look at it</button></div></div></div>
   </section>
   <aside>
-    <div class="chs" id="chs" aria-label="Chapters"></div>
-    <div><h3 id="chname"></h3><p id="chabout" class="mute"></p></div>
-    <div class="lv" id="lvs"></div>
-    <div><p id="ref" class="ref"></p><h2 id="lname"></h2><p id="stmt" class="m"></p><p id="part" class="part" hidden></p></div>
-    <div class="eq"><figure><canvas id="tl" width="300" height="300"></canvas>start</figure><b>=</b><figure><canvas id="tr" width="300" height="300"></canvas>goal</figure></div>
+    <div class="pick chs" id="chs" aria-label="Chapters"></div>
+    <div class="pick"><h3 id="chname"></h3><p id="chabout" class="mute"></p></div>
+    <div class="pick lv" id="lvs"></div>
+    <div class="goal"><p id="ref" class="ref"></p><h2 id="lname"></h2><p id="stmt" class="m"></p><p id="part" class="part" hidden></p></div>
+    <div class="goal eq"><figure><canvas id="tl" width="300" height="300"></canvas>start</figure><b>=</b><figure><canvas id="tr" width="300" height="300"></canvas>goal</figure></div>
     <p id="blurb"></p>
-    <div class="row"><button class="b" id="undo">Undo</button><button class="b" id="reset">Reset</button><button class="b" id="hbtn">Hint</button></div>
+    <div class="row tools"><button class="b" id="undo">Undo</button><button class="b" id="reset">Reset</button><button class="b" id="hbtn">Hint</button></div>
     <p id="hint" hidden></p>
     <div><h3>Rules you can apply</h3><ul id="mv"></ul></div>
     <div><h3>Proof so far</h3><ol id="log"></ol></div>
@@ -153,4 +153,4 @@ end Zigzag
   </div>
   <p class="src">Based on Dan Marsden, <a href="https://arxiv.org/abs/1401.7220">Category Theory Using String Diagrams</a>. The eight chapters follow the paper’s sections in order, plus a chapter of extras. A diagram here is a term: a stack of layers, each one a bead, merge, cup or cap. The game only lets you rewrite that term by the rules above, so the steps it records are a proof.</p>
 </section>
-<script src="game.js"></script>
+<script src="game.js?v={{ site.time | date: '%s' }}"></script>

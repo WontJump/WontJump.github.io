@@ -7,7 +7,7 @@ description: "AI-generated. An interactive metro map of what Track B theoretical
 <div class="mhead">
 <h1>What Track B is for</h1>
 <p class="ai"><b>AI-generated.</b> This page was researched, written and coded by Claude, an AI model. It may contain mistakes, and the ratings are the model’s own judgement.</p>
-<p>Track B is the side of theoretical computer science that asks what programs mean and whether they are right, where Track A asks how fast they can be. Each coloured line is an area of that theory. Each station is something that runs on it, and the names in bold matter to the most people. White circles are interchanges, where areas meet.</p>
+<p>Track B is the side of theoretical computer science that asks what programs mean and whether they are right, where Track A asks how fast they can be. Each coloured line is an area of that theory. Each station is something that runs on it, and the names in bold matter to the most people. White circles are interchanges, where areas meet. Tools that programmers use are above the river, and systems that everyone relies on are below.</p>
 <div class="bar"><input id="q" type="search" placeholder="Search, e.g. SQL or aircraft" aria-label="Search applications"><button id="walk">Take a random walk</button><button id="quiz">Play the quiz</button><span class="sub" id="seen" aria-live="polite"></span></div>
 </div>
 <div>
@@ -18,7 +18,7 @@ description: "AI-generated. An interactive metro map of what Track B theoretical
 </div>
 <section><div class="wrap">
 <h2>Eight stations make the strongest case for deep theory</h2>
-<p class="lead">They are widely used, they need graduate-level theory or more, and they were built directly on it. They are in bold in the shaded corner. But 11 of the 44 most widely used applications need only a first or second course, and SQL and regular expressions probably do more daily work than all eight together.</p>
+<p class="lead">They are widely used, they need graduate-level theory or more, and they were built directly on it. They are in bold in the shaded area. But 11 of the 44 most widely used applications need only a first or second course, and SQL and regular expressions probably do more daily work than all eight together.</p>
 <div class="scroll"><div class="grid" id="plane"></div></div>
 <div class="leg"><span class="w3">Built directly on the theory</span><span class="w2">Shaped or tuned by theory</span><span class="w1">Explained by theory afterwards</span></div>
 </div></section>
@@ -42,7 +42,7 @@ description: "AI-generated. An interactive metro map of what Track B theoretical
 <div><h3>How the ratings were made</h3><p>Reach, depth and dependence are judgements made by Claude while researching this page, not measurements. Reach runs from a specialist niche (1) to billions of people or whole industries (5). Depth runs from a first course (1) to research level (5). You will disagree with some of them, and that is a good use of the map.</p></div>
 <div><h3>How far to trust the sources</h3><p>Every paper was checked to exist, with its title, author and year, but most were not read in full. Three linked web pages refused the automatic check and were seen only in search results. Figures come from the sources listed or their abstracts. The scope follows the topics of the ICALP conference’s <a href="https://icalp.uj.edu.pl/track-b/">Track B</a>, and the 68 applications are a selection.</p></div>
 </div></section>
-<script src="../assets/js/tube.js"></script><script src="data.js"></script><script src="layout-data.js"></script><script src="toys.js"></script>
+<script src="../assets/js/tube.js?v={{ site.time | date: '%s' }}"></script><script src="data.js?v={{ site.time | date: '%s' }}"></script><script src="layout-data.js?v={{ site.time | date: '%s' }}"></script><script src="toys.js?v={{ site.time | date: '%s' }}"></script>
 <script>
 {
 const $=i=>document.getElementById(i),A=Object.fromEntries(APPS.map(a=>[a.id,a])),LK=Object.keys(LINES),side=$('side'),svg=$('svg');
@@ -52,7 +52,10 @@ let sel='regex',closed=[],seen=new Set((store('seen')||[]).filter(i=>A[i])),Q=nu
 
 // ---------- map
 let fresh=true;
-const map=tubeMap(svg,{LINES,APPS,AREAS,LAY,banks:["Tools programmers use, above", "Systems everyone relies on, below"]});
+// Phones get their own tall layout, so there is no sideways scrolling.
+const small=matchMedia('(max-width:680px)');let LAY,map;
+const draw=()=>{LAY=small.matches?LAYS.phone:LAYS.wide;map=tubeMap(svg,{LINES,APPS,AREAS,LAY,banks:["Tools programmers use, above", "Systems everyone relies on, below"]})};draw();
+small.addEventListener('change',()=>{stop();draw();Q?ask():show(sel,1)});
 $('key').innerHTML=LK.map(k=>`<button data-l="${k}" style="--c:${LINES[k].col}"><i></i><span>${LINES[k].n}</span></button>`).join('');
 const isShut=a=>a.c.some(k=>closed.includes(k));
 function paint(){const q=$('q').value.trim().toLowerCase(),hideAns=Q&&Q.i<Q.L.length&&Q.pick==null;let on=null,rails=null;
@@ -62,7 +65,7 @@ function paint(){const q=$('q').value.trim().toLowerCase(),hideAns=Q&&Q.i<Q.L.le
   else if(fresh);
   else if(LINES[sel]){on=new Set(APPS.filter(a=>a.c.includes(sel)).map(a=>a.id));rails=[sel]}
   else if(A[sel]){rails=A[sel].c;on=new Set([sel,...rails.flatMap(k=>LAY.L[k].o)])}
-  svg.querySelectorAll('.st').forEach(e=>{const i=e.dataset.s;e.classList.toggle('fade',!!on&&!on.has(i));e.classList.toggle('sel',i===sel||!!(Q&&Q.L[Q.i]?.id===i));e.classList.toggle('shut',isShut(A[i]));e.classList.toggle('seen',seen.has(i))});
+  svg.querySelectorAll('.st').forEach(e=>{const i=e.dataset.s;e.classList.toggle('fade',!!on&&!on.has(i));e.classList.toggle('sel',i===(Q?Q.L[Q.i]?.id:sel));e.classList.toggle('shut',isShut(A[i]));e.classList.toggle('seen',seen.has(i))});
   svg.querySelectorAll('.rail').forEach(e=>{const k=e.dataset.l;e.classList.toggle('off',closed.includes(k));e.style.opacity=rails&&!rails.includes(k)?.14:1});
   $('key').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.l===sel&&!Q);b.classList.toggle('shut',closed.includes(b.dataset.l));b.setAttribute('aria-pressed',b.dataset.l===sel)});
   $('seen').textContent=hits?hits.size+(hits.size===1?' match':' matches'):seen.size?'Visited '+seen.size+' of '+APPS.length:'';
@@ -98,15 +101,15 @@ function toy(k){cancelAnimationFrame(raf);const T=TOYS[k],cv=$('cv'),c=cv.getCon
 function show(id,quiet){sel=id;Q=null;if(!quiet)fresh=false;if(A[id]&&!seen.has(id)&&!quiet){seen.add(id);store('seen',[...seen])}
   cancelAnimationFrame(raf);side.innerHTML=A[id]?station(A[id]):line(id);side.scrollTop=0;if(!quiet){side.classList.add('open');try{history.replaceState(null,'','#'+(A[id]?id:'line-'+id))}catch(e){}}
   if(LINES[id])toy(id);paint()}
-function stop(){clearInterval(timer);timer=null;$('walk').textContent='Take a random walk';$('tok').style.display='none'}
-const open=id=>{stop();$('q').value='';show(id)};
-const toMap=id=>{open(id);$('key').scrollIntoView({behavior:still?'auto':'smooth'});reveal(id)};
-function reveal(id){if(!A[id])return;const m=$('map'),x=map.toX(LAY.P[id][0]);if(m.scrollWidth>m.clientWidth)m.scrollTo({left:x-m.clientWidth/2,behavior:still?'auto':'smooth'})}
+function stop(){clearInterval(timer);timer=null;$('walk').textContent='Take a random walk';$('tok').style.display='none';side.classList.remove('mini')}
+const open=id=>{stop();$('q').value='';show(id);reveal(id)};
+// Scroll until a station is in view and clear of the sheet.
+function reveal(id){if(!A[id])return;const m=$('map'),how=still?'auto':'smooth',x=map.toX(LAY.P[id][0]);if(m.scrollWidth>m.clientWidth)m.scrollTo({left:x-m.clientWidth/2,behavior:how});
+  const y=svg.getBoundingClientRect().top+map.toY(LAY.P[id][1]),lim=wide.matches?innerHeight:innerHeight-side.offsetHeight;if(y<50||y>lim-50)scrollBy({top:y-lim/2,behavior:how})}
 
 // ---------- random walk
-$('walk').onclick=()=>{if(timer)return stop();$('q').value='';let at=A[sel]?sel:'regex';map.park(at,A[at].c[0]);$('tok').style.display='';$('walk').textContent='Stop walking';show(at);
-  timer=setInterval(()=>{const a=A[at],k=a.c[Math.floor(Math.random()*a.c.length)],o=LAY.L[k].o,i=o.indexOf(at),n=[o[i-1],o[i+1]].filter(Boolean);const to=n[Math.floor(Math.random()*n.length)];map.drive(at,to,k,still?0:1100);at=to;show(at);
-    const y=svg.getBoundingClientRect().top+map.toY(LAY.P[at][1]),lim=wide.matches?innerHeight:innerHeight*.38;if(y<60||y>lim-40)scrollBy({top:y-lim/2,behavior:still?'auto':'smooth'});reveal(at)},3200)};
+$('walk').onclick=()=>{if(timer)return stop();$('q').value='';let at=A[sel]?sel:'regex';map.park(at,A[at].c[0]);$('tok').style.display='';$('walk').textContent='Stop walking';side.classList.add('mini');show(at);reveal(at);
+  timer=setInterval(()=>{const a=A[at],k=a.c[Math.floor(Math.random()*a.c.length)],o=LAY.L[k].o,i=o.indexOf(at),n=[o[i-1],o[i+1]].filter(Boolean);const to=n[Math.floor(Math.random()*n.length)];map.drive(at,to,k,still?0:1100);at=to;show(at);reveal(at)},3200)};
 
 // ---------- quiz
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -121,15 +124,18 @@ $('quiz').onclick=quiz;
 
 // ---------- lower sections
 const PR=['','A niche','One field','Several fields','Industries','Billions'];
-$('plane').innerHTML=[5,4,3,2,1].map(r=>`<div class="h">${PR[r]}</div>`+[1,2,3,4,5].map(d=>`<div class="${r>3&&d>3?'hot':''}">${APPS.filter(a=>a.r===r&&a.d===d).sort((a,b)=>b.w-a.w).map(a=>`<button class="chip w${a.w}" data-j="${a.id}">${a.n}</button>`).join('')}</div>`).join('')).join('')+'<div class="h">Reach ↑<br>Depth →</div>'+DT.slice(1).map(t=>`<div class="h">${t}</div>`).join('');
+$('plane').innerHTML=[5,4,3,2,1].map(r=>`<div class="h">${PR[r]}</div>`+[1,2,3,4,5].map(d=>{const on=APPS.filter(a=>a.r===r&&a.d===d);return`<div class="cell${r>3&&d>3?' hot':''}${on.length?'':' none'}" data-d="${DT[d]}">${on.sort((a,b)=>b.w-a.w).map(a=>`<button class="chip w${a.w}" data-j="${a.id}">${a.n}</button>`).join('')}</div>`}).join('')).join('')+'<div class="h ax">Reach ↑<br>Depth →</div>'+DT.slice(1).map(t=>`<div class="h ax">${t}</div>`).join('');
 const pc=y=>(y-1922)/118*100;
 $('tl').innerHTML=APPS.filter(a=>a.y).sort((a,b)=>(b.y[2]-b.y[0])-(a.y[2]-a.y[0])).map(a=>{const[p,,q]=a.y;return`<button data-j="${a.id}" title="${a.y[0]}: ${a.y[1]}. ${a.y[2]}: ${a.y[3]}." style="--c:${LINES[a.c[0]].col}"><span>${a.n}</span><span class="tr"><i style="left:${pc(p)}%;width:${Math.max(1,pc(q)-pc(p))}%"></i><em style="right:${101-pc(p)}%">${p}</em><em style="left:${pc(q)+1}%">${q}</em></span><b>${q-p} years</b></button>`}).join('');
 
 // ---------- events
+// On small screens the panel is a sheet over the map. Closing it brings the whole map back.
+function shutPanel(){stop();if(Q){Q=null;show(sel,1)}side.classList.remove('open');cancelAnimationFrame(raf);fresh=true;paint()}
+$('map').addEventListener('click',e=>{if(!wide.matches&&side.classList.contains('open')&&!e.target.closest('.st,.rail'))shutPanel()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-s],[data-l],[data-c],[data-x],[data-j]');if(!b)return;const d=b.dataset;
-  if('x'in d){stop();side.classList.remove('open');cancelAnimationFrame(raf);if(Q){Q=null;show(sel,1);side.classList.remove('open')}return}
+  if('x'in d)return shutPanel();
   if(d.c){closed=closed.includes(d.c)?closed.filter(k=>k!==d.c):[...closed,d.c];const y=side.scrollTop;show(d.c);side.scrollTop=y;return}
-  if(d.j)return toMap(d.j);if(d.s){open(d.s);return}if(d.l)open(d.l)});
+  if(d.j)return open(d.j);if(d.s){open(d.s);return}if(d.l)open(d.l)});
 svg.addEventListener('keydown',e=>{const g=e.target.closest('.st');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(g.dataset.s);side.focus({preventScroll:true})}});
 $('reopen').onclick=()=>{closed=[];show(sel,1)};
 $('q').oninput=()=>{stop();if(Q){Q=null;show(sel,1)}paint()};
