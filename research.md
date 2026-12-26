@@ -11,6 +11,7 @@ My primary research interests are in probability, computation and category theor
 
 - Weak distributive laws and concurrent monads
 - Markov categories for imprecise probability
+- Synthetic measure theory
 - A new foundation for probability theory called "Hap spaces"
 - Higher-order (imprecise!) probabilistic computation
 
