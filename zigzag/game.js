@@ -714,9 +714,11 @@ function anyPos(L,u){return L.nodes[u]||L.bends.find(b=>b.u==u)}
 function candFor(h){const a=posOf(cur,h);if(!a)return[];return curM.filter(m=>!m.blocked).map(m=>{const b=posOf(m.L2,h);let d=b?{x:b.x-a.x,y:b.y-a.y}:null;
   if(h.t==='n'&&(!d||Math.hypot(d.x,d.y)<8)&&m.cons&&m.cons.includes(+h.u)&&m.kind==='rule'){const ps=m.cons.map(u=>anyPos(cur,u)).filter(Boolean);let cx=0,cy=0;ps.forEach(q=>{cx+=q.x;cy+=q.y});cx/=ps.length;cy/=ps.length;d={x:cx-a.x,y:cy-a.y};if(Math.hypot(d.x,d.y)<10)d={x:0,y:-36}}
   return d?{m,d}:null}).filter(c=>c&&Math.hypot(c.d.x,c.d.y)>8)}
-cv.addEventListener('pointerdown',e=>{if(anim||!document.getElementById('win').hidden)return;const p=toW(e),h=pickH(p,e.pointerType==='touch');if(!h)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={h,p0:p,c:candFor(h),t:0,m:null,v:{x:0,y:0}};cv.classList.add('drag')});
+// A new pull finishes the move in progress at once, so no click is lost to an animation.
+function settle(){if(!anim)return;const a=anim;anim=null;if(a.to===1)commit(a.m)}
+cv.addEventListener('pointerdown',e=>{const had=anim;settle();if(had&&won||!document.getElementById('win').hidden)return;const p=toW(e),h=pickH(p,e.pointerType==='touch');if(!h)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={h,p0:p,c:candFor(h),t:0,m:null,v:{x:0,y:0}};cv.classList.add('drag')});
 // A finger on a string or bead drags it. Anywhere else on the board scrolls the page.
-cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&!anim&&document.getElementById('win').hidden&&pickH(toW(e.touches[0]),true))e.preventDefault()},{passive:false});
+cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&document.getElementById('win').hidden&&pickH(toW(e.touches[0]),true))e.preventDefault()},{passive:false});
 cv.addEventListener('pointermove',e=>{const p=toW(e);if(!drag){hover=anim?null:pickH(p,e.pointerType==='touch');cv.style.cursor=hover?'grab':'default';return}
   const v={x:p.x-drag.p0.x,y:p.y-drag.p0.y};drag.v=v;let best=null,bt=0;for(const c of drag.c){const dd=c.d.x*c.d.x+c.d.y*c.d.y,dot=v.x*c.d.x+v.y*c.d.y,cos=dot/Math.sqrt(dd)/(Math.hypot(v.x,v.y)||1);if(cos>0.5){const t=dot/dd;if(t>bt){bt=t;best=c}}}
   drag.m=best?best.m:null;drag.t=best?Math.min(1,bt):0});
@@ -729,7 +731,9 @@ function nothingMsg(){const b=curM.find(m=>m.blocked);return b?`No rule moves it
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);cv.addEventListener('pointerleave',()=>{hover=null});
 function apply(m,from){anim={m,t0:performance.now(),from:from||0,to:1}}
 function commit(m){undo.push({S,log:log.slice(),h:hists[pi].slice()});hists[pi].push(m);log.push(`<b>${m.rule}</b> <span class="m">${m.eq}</span>`);logs[pi]=log;setState(m.S2);renderLog();
-  if(key(S)===key(goal)&&!won){if(pi<lv.P.length-1){won=true;say(`Part ${pi+1} proved. On to part ${pi+2}.`);setTimeout(()=>startPart(pi+1),900)}else{won=true;setTimeout(showWin,250)}}}
+  if(key(S)===key(goal)&&!won){if(pi<lv.P.length-1){won=true;say(`Part ${pi+1} proved. On to part ${pi+2}.`);later(()=>startPart(pi+1),900)}else{won=true;later(showWin,250)}}}
+// Skip a delayed step if the player has undone the move or changed level meanwhile.
+function later(f,ms){const s=S;setTimeout(()=>{if(won&&S===s)f()},ms)}
 let tt=0;function say(m){const T=document.getElementById('toast');T.textContent=m;T.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>T.classList.remove('on'),2800)}
 const ease=t=>t<.5?2*t*t:1-2*(1-t)*(1-t);
 function frame(now){
@@ -763,7 +767,7 @@ function leanAll(i,cap){load(i);cap=cap||3000;const out=[],paths=[];let edges=0,
 // ---------- panel ----------
 function renderMoves(){const ul=document.getElementById('mv');ul.innerHTML=curM.map((m,i)=>m.blocked?`<li class="no"><b>${m.rule} blocked</b>${m.eq}</li>`:`<li><button id="mv${i}"><b>${m.rule}</b><span class="m">${m.eq}</span></button></li>`).join('');
   curM.forEach((m,i)=>{if(m.blocked)return;const b=document.getElementById('mv'+i);b.onclick=()=>{if(!anim){preview=null;apply(m,0)}};b.onmouseenter=b.onfocus=()=>{preview=m};b.onmouseleave=b.onblur=()=>{if(preview===m)preview=null}})}
-function renderLog(){const L=document.getElementById('log');L.innerHTML=log.map(x=>`<li>${x}</li>`).join('');L.scrollTop=L.scrollHeight;document.getElementById('lean').textContent=leanProof(hists,S,pi)}
+function renderLog(){document.getElementById('undo').disabled=!undo.length;document.getElementById('reset').disabled=!log.length;const L=document.getElementById('log');L.innerHTML=log.map(x=>`<li>${x}</li>`).join('');L.scrollTop=L.scrollHeight;document.getElementById('lean').textContent=leanProof(hists,S,pi)}
 function showWin(){solved.add(lv.name);try{localStorage.setItem('zigzag-solved-v3',JSON.stringify([...solved]))}catch(e){}
   document.getElementById('wstmt').innerHTML=lv.stmt;
   document.getElementById('wlog').innerHTML=logs.map((lg,k)=>(lv.P.length>1?`<li class="pt">Part ${k+1}${lv.P[k].t?': '+lv.P[k].t:''}</li>`:'')+lg.map(x=>`<li>${x}</li>`).join('')).join('');
@@ -786,8 +790,8 @@ function load(i){li=i;lv=LV[i];prep(lv);
   document.getElementById('stmt').innerHTML=lv.stmt;document.getElementById('blurb').innerHTML=lv.blurb;
   const h=document.getElementById('hint');h.textContent=lv.hint;h.hidden=true;document.getElementById('win').hidden=true;
   startPart(0);renderLv()}
-document.getElementById('undo').onclick=()=>{const u=undo.pop();if(!u||anim)return;log=u.log;logs[pi]=log;hists[pi]=u.h;won=false;setState(u.S);renderLog()};
-document.getElementById('reset').onclick=()=>{if(anim)return;hists[pi]=[];logs[pi]=[];startPart(pi)};
+document.getElementById('undo').onclick=()=>{if(anim){const a=anim;anim=null;if(a.to===1)return}const u=undo.pop();if(!u)return;log=u.log;logs[pi]=log;hists[pi]=u.h;won=false;setState(u.S);renderLog()};
+document.getElementById('reset').onclick=()=>{hists[pi]=[];logs[pi]=[];startPart(pi)};
 document.getElementById('hbtn').onclick=()=>{const h=document.getElementById('hint');h.hidden=!h.hidden};
 document.getElementById('next').onclick=()=>load((li+1)%LV.length);
 document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('lean').textContent);say('Lean proof copied.')}catch(e){say('Copy was blocked. Select the text and copy it instead.')}};

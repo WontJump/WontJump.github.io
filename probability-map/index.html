@@ -102,10 +102,12 @@ function show(id,quiet){sel=id;Q=null;if(!quiet)fresh=false;if(A[id]&&!seen.has(
   cancelAnimationFrame(raf);side.innerHTML=A[id]?station(A[id]):line(id);side.scrollTop=0;if(!quiet){side.classList.add('open');try{history.replaceState(null,'','#'+(A[id]?id:'line-'+id))}catch(e){}}
   if(LINES[id])toy(id);paint()}
 function stop(){clearInterval(timer);timer=null;$('walk').textContent='Take a random walk';$('tok').style.display='none';side.classList.remove('mini')}
-const open=id=>{stop();$('q').value='';show(id);reveal(id)};
+const open=id=>{stop();$('q').value='';show(id);if(!reveal(id))bring()};
+// On wide screens the panel sits beside the map. Scroll to it if a click fills it while it is off the screen.
+function bring(){const b=side.getBoundingClientRect();if(wide.matches&&(b.top>innerHeight-280||b.bottom<120))$('app').scrollIntoView({behavior:still?'auto':'smooth'})}
 // Scroll until a station is in view and clear of the sheet.
 function reveal(id){if(!A[id])return;const m=$('map'),how=still?'auto':'smooth',x=map.toX(LAY.P[id][0]);if(m.scrollWidth>m.clientWidth)m.scrollTo({left:x-m.clientWidth/2,behavior:how});
-  const y=svg.getBoundingClientRect().top+map.toY(LAY.P[id][1]),lim=wide.matches?innerHeight:innerHeight-side.offsetHeight;if(y<50||y>lim-50)scrollBy({top:y-lim/2,behavior:how})}
+  const y=svg.getBoundingClientRect().top+map.toY(LAY.P[id][1]),lim=wide.matches?innerHeight:innerHeight-side.offsetHeight;if(y<50||y>lim-50){scrollBy({top:y-lim/2,behavior:how});return true}}
 
 // ---------- random walk
 $('walk').onclick=()=>{if(timer)return stop();$('q').value='';let at=A[sel]?sel:'pr';map.park(at,A[at].c[0]);$('tok').style.display='';$('walk').textContent='Stop walking';side.classList.add('mini');show(at);reveal(at);
@@ -117,7 +119,7 @@ function ask(){cancelAnimationFrame(raf);side.classList.add('open');const a=Q.L[
   if(!a){const best=Math.max(store('best')||0,Q.s);store('best',best);side.innerHTML=`<div class="top"><h3>${Q.s} out of ${Q.L.length}</h3>${X}</div><p>${Q.s>8?'You could drive this train.':Q.s>5?'A solid commuter. The misses are worth a visit.':'Plenty of stations left to explore. Try riding one line from end to end.'}</p>${Q.miss.length?`<div><span class="sub">Worth another look</span><div class="stops">${Q.miss.map(i=>`<button data-s="${i}">${A[i].n}</button>`).join('')}</div></div>`:''}<p class="sub">Best so far: ${best}</p><button class="main" id="more">Play again</button>`;$('more').onclick=quiz;paint();return}
   const d=Q.pick!=null;side.innerHTML=`<div class="top"><span class="sub">Question ${Q.i+1} of ${Q.L.length}. Score ${Q.s}</span>${X}</div><h3>${a.n}</h3><p>Which area of probability is this built on?</p><div class="opt">${Q.O.map(k=>`<button data-o="${k}" ${d?'disabled':''} class="${d?(a.c.includes(k)?'yes':k===Q.pick?'no':''):''}">${LINES[k].n}</button>`).join('')}</div>${d?`<p class="thm">${Q.pick&&a.c.includes(Q.pick)?'Correct':'Not this time'}. ${a.t}.</p><p>${a.p}</p><button class="main" id="next">${Q.i+1<Q.L.length?'Next question':'See your score'}</button>`:''}`;
   if(d){$('next').onclick=()=>{Q.i++;Q.pick=null;opts();ask()};$('next').focus({preventScroll:true})}
-  else side.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{Q.pick=b.dataset.o;if(a.c.includes(Q.pick))Q.s++;else Q.miss.push(a.id);ask()});side.scrollTop=0;paint();reveal(a.id)}
+  else side.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{Q.pick=b.dataset.o;if(a.c.includes(Q.pick))Q.s++;else Q.miss.push(a.id);ask()});side.scrollTop=0;paint();if(!reveal(a.id))bring()}
 function opts(){const a=Q.L[Q.i];if(a)Q.O=mix([mix(a.c)[0],...mix(LK.filter(k=>!a.c.includes(k)&&!a.s.includes(k))).slice(0,3)])}
 function quiz(){stop();$('q').value='';Q={L:mix(APPS).slice(0,10),i:0,s:0,pick:null,miss:[]};opts();ask()}
 $('quiz').onclick=quiz;
@@ -131,6 +133,8 @@ $('tl').innerHTML=APPS.filter(a=>a.y).sort((a,b)=>(b.y[2]-b.y[0])-(a.y[2]-a.y[0]
 // ---------- events
 // On small screens the panel is a sheet over the map. Closing it brings the whole map back.
 function shutPanel(){stop();if(Q){Q=null;show(sel,1)}side.classList.remove('open');cancelAnimationFrame(raf);fresh=true;paint()}
+// Scrolling past the map closes the sheet too, so it never covers the sections below.
+let inView=false;new IntersectionObserver(([e])=>{if(inView&&!e.isIntersecting&&!wide.matches&&side.classList.contains('open'))shutPanel();inView=e.isIntersecting},{rootMargin:'-60px 0px'}).observe($('map'));
 $('map').addEventListener('click',e=>{if(!wide.matches&&side.classList.contains('open')&&!e.target.closest('.st,.rail'))shutPanel()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-s],[data-l],[data-c],[data-x],[data-j]');if(!b)return;const d=b.dataset;
   if('x'in d)return shutPanel();

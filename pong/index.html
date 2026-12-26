@@ -1,0 +1,50 @@
+---
+layout: default
+css: pong
+title: Cloud Pong
+description: "AI-generated. A game of Pong where you never see the ball, only a cloud of the places it could be. Play the computer, watch two computers, or simulate hundreds of shots."
+---
+<h1>Cloud Pong</h1>
+<p class="ai"><b>AI-generated.</b> This game was designed, written and coded by Claude, an AI model. It may contain mistakes.</p>
+<p class="intro">You never see the ball. You see a cloud of the places it could be, and so does the computer. The cloud spreads as time passes and shrinks at each ping, which is a rough measurement of the ball’s position.</p>
+<div class="pong">
+  <section>
+    <div id="stage">
+      <canvas id="cv" tabindex="0" aria-label="Pong court. Move your paddle with the mouse, a finger or the arrow keys."></canvas>
+      <div id="over"><div><p id="msg">First to 7 wins. You have the red paddle.</p><div class="row"><button id="play">Play</button><button id="watch">Watch two computers</button></div></div></div>
+    </div>
+    <p id="odds" aria-live="off"></p>
+    <div id="winds" hidden></div>
+    <div class="row" id="ctl"><button id="pause" disabled>Pause</button><button id="restart" disabled>Start again</button></div>
+  </section>
+  <aside>
+    <div>
+      <h2>Show more</h2>
+      <label class="ck"><input type="checkbox" id="c-land"> Where it may land</label>
+      <label class="ck"><input type="checkbox" id="c-ball"> The real ball</label>
+    </div>
+    <div>
+      <h2>Make it harder</h2>
+      <label class="ck"><input type="checkbox" id="c-wind"> Unknown wind</label>
+      <p class="small" id="windnote" hidden>The wind blows one of three ways for the whole point. You are not told how likely each one is, so there are three clouds and not one. A cloud is dropped when the evidence fits another at least 50 times better.</p>
+      <label>Ping error <output id="o-fog"></output><input type="range" id="s-fog" min="5" max="80" step="1" value="26"></label>
+      <label>Time between pings <output id="o-gap"></output><input type="range" id="s-gap" min="0.2" max="1.6" step="0.05" value="0.55"></label>
+      <label>Wobble in flight <output id="o-wobble"></output><input type="range" id="s-wobble" min="0" max="160" step="5" value="55"></label>
+      <label>Ball speed <output id="o-speed"></output><input type="range" id="s-speed" min="220" max="560" step="10" value="340"></label>
+      <label>The computer <select id="foe"><option value="odds">plays the odds</option><option value="ping">chases the latest ping</option></select></label>
+    </div>
+  </aside>
+</div>
+<section class="lab">
+  <h2>What is the best way to play?</h2>
+  <p>This fires 200 shots with your settings and lets four players receive each one. All four move at the same speed. The last one can see the ball, so it shows what the fog costs the others.</p>
+  <button id="sim">Simulate 200 shots</button>
+  <div id="res" aria-live="polite"></div>
+</section>
+<section class="lab two">
+  <div><h3>What the cloud is</h3><p>Each dot is a guess at the ball’s position and velocity, and there are 320 of them. They move by the same random rules as the real ball. At each ping, guesses near the measurement are copied and the others die out. This is called a particle filter, and it approximates Bayes’ rule.</p></div>
+  <div><h3>Silence is evidence</h3><p>You always notice when the ball meets a paddle. So if a guess reaches a paddle and nothing happens, that guess was wrong and it disappears. The cloud learns something even between pings.</p></div>
+  <div><h3>Can you trust the percentage?</h3><p>It is the share of guesses that would hit your paddle if you kept it still. In a test of about 35,000 shots at the starting settings, the ball came back as often as the percentage said, to within about three points.</p></div>
+  <div><h3>With unknown wind</h3><p>No single percentage is right without odds for the wind. The game shows the lowest and highest chance over the winds still possible. These are called lower and upper probabilities. The computer picks the spot whose lowest chance is best.</p></div>
+</section>
+<script src="engine.js?v={{ site.time | date: '%s' }}"></script><script src="game.js?v={{ site.time | date: '%s' }}"></script>

@@ -1,0 +1,51 @@
+/* Cloud Pong. Loaded on pages with "css: pong". */
+.intro, .lab > p { max-width: 42rem; }
+.pong { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 36px; align-items: start; margin-top: 2.2rem; }
+#stage { position: relative; width: min(100%, calc((100vh - 130px) * 1.6)); aspect-ratio: 8 / 5; border: 1px solid #bbb; }
+#stage.tall { width: min(100%, calc((100vh - 190px) * .625)); width: min(100%, calc((100dvh - 190px) * .625)); margin-inline: auto; aspect-ratio: 5 / 8; }
+#cv { display: block; width: 100%; height: 100%; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#cv:focus { outline: none; }
+#cv:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.live #cv { touch-action: none; cursor: none; }
+#over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(255, 255, 255, .72); }
+#over > div { width: min(88%, 370px); padding: 18px 20px; border: 1px solid var(--ink); background: #fff; }
+#msg { margin: 0 0 .5rem; }
+[hidden] { display: none !important; }
+.row { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; }
+.row button, #sim { min-height: 40px; }
+#play { font-weight: bold; }
+#odds { min-height: 1.7em; margin: .7rem 0 0; font-variant-numeric: tabular-nums; }
+#winds { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; font-size: 15px; }
+#winds span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: .45em; border-radius: 50%; background: var(--c); }
+#winds .out { color: var(--muted); text-decoration: line-through; }
+#winds .out::before { opacity: .25; }
+.pong aside { display: grid; gap: 26px; padding-left: 28px; border-left: 1px solid var(--line); font-size: 16px; }
+.pong aside h2 { margin: 0 0 .5rem; font-size: 1.06rem; }
+.pong label { display: block; margin-top: .7rem; }
+.pong output { float: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ck { min-height: 30px; margin-top: 0 !important; }
+.ck input { width: 17px; height: 17px; margin: 0 .5em 0 0; vertical-align: -3px; accent-color: var(--ink); }
+.pong input[type=range] { display: block; width: 100%; height: 28px; margin: 0; accent-color: var(--ink); }
+select { font: inherit; color: var(--ink); background: #fff; border: 1px solid #ccc; padding: .15rem .3rem; }
+.small { margin: .2rem 0 .8rem; color: #555; font-size: 14.5px; line-height: 1.55; }
+.lab { max-width: 74rem; margin-top: 4.5rem; }
+.lab h2 { margin-top: 0; }
+#res { max-width: 42rem; }
+#res div { display: grid; grid-template-columns: 17rem 1fr 3rem; gap: 12px; align-items: center; margin-top: .6rem; font-size: 16px; }
+#res i { height: 10px; background: var(--ink); }
+#res b { font-weight: normal; text-align: right; font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 4.5rem; }
+.two h3 { margin-top: 0; }
+
+@media (max-width: 899px) {
+  .pong { grid-template-columns: minmax(0, 1fr); }
+  .pong aside { padding: 0; border: 0; }
+  .ck { min-height: 40px; }
+  .pong input[type=range] { height: 40px; }
+}
+@media (max-width: 680px) {
+  .two { grid-template-columns: minmax(0, 1fr); }
+  #res div { grid-template-columns: 1fr 3rem; gap: 2px 12px; }
+  #res i { grid-row: 2; }
+  #res b { grid-row: 1; grid-column: 2; }
+}

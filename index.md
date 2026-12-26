@@ -14,9 +14,10 @@ description: Willem (Will) Jump is a PhD student in theoretical computer science
 
 <h2 class="section">AI-Generated</h2>
 
-<p>Everything in this section was written and coded by Claude, an AI model, and not by me: two interactive train maps of what a subject is used for, and a puzzle game about string diagrams.</p>
+<p>Everything in this section was written and coded by Claude, an AI model, and not by me: two interactive train maps of what a subject is used for, a puzzle game about string diagrams, and a game of Pong where nobody can see the ball.</p>
 
 <ul class="post-list">
+  <li><time datetime="2026-12-26">26 Dec 2026</time> <a href="{{ '/pong/' | relative_url }}">Cloud Pong: play without seeing the ball</a></li>
   <li><time datetime="2026-12-26">26 Dec 2026</time> <a href="{{ '/probability-map/' | relative_url }}">What probability theory is for</a></li>
   <li><time datetime="2026-12-26">26 Dec 2026</time> <a href="{{ '/track-b-map/' | relative_url }}">What Track B theoretical computer science is for</a></li>
   <li><time datetime="2026-12-15">15 Dec 2026</time> <a href="{{ '/zigzag/' | relative_url }}">Zigzag: prove category theory by pulling strings</a></li>
