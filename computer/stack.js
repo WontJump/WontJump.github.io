@@ -37,7 +37,7 @@ void main() {
   }
   const words = document.createElement('canvas'), pen = words.getContext('2d'); words.id = 'words'; words.setAttribute('aria-hidden', 'true'); if (at) rack.append(words); else rack.classList.add('plain');
 
-  const OUT = 2.7, carts = items.map(() => ({ x: 0, y: 0, z: 0, path: [], over: false })); let P = null, loaded = 0, busy = false, last = 0, hold = 0;
+  const carts = items.map(() => ({ x: 0, y: 0, z: 0, path: [], over: false })); let P = null, loaded = 0, busy = false, last = 0, hold = 0;
   const pile = items.map((_, i) => i).slice(1), rank = i => pile.length - 1 - pile.indexOf(i);   // from the top down; the first cartridge starts in the computer
   const home = i => ({ x: P.middle + ((i * 37 % 11) / 11 - .5) * P.half * .06, y: P.ground + P.pitch * (rank(i) + .5), z: 0 }), slot = () => ({ x: (P.disk[0] + P.disk[2]) / 2, y: (P.disk[1] + P.disk[3]) / 2, z: .05 });
   const buttons = items.map(([name, back, front], i) => { const b = document.createElement(mini ? 'span' : 'button'); b.className = 'cart'; b.textContent = name; b.style.cssText = `--back: ${back}; --front: ${front}`; b.onclick = () => { if (i !== loaded) api.pick(i); else if (P.under) rack.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); };
@@ -56,13 +56,13 @@ void main() {
       const k = 11 / (11 - c.z); pen.font = `bold ${P.type * k}px Monaco, Menlo, Consolas, monospace`; pen.fillStyle = items[i][2]; pen.fillText(items[i][0], X(cx + (c.x - cx) * k), Y(cy + (c.y - cy) * k)); pen.restore(); });
   }
   function draw() {
-    if (!P) return; const [x0, , , y1] = P.view, { x: cx, y: cy } = Model.eye(), s = slot();
-    carts.forEach((c, i) => { const k = 11 / (11 - c.z), b = buttons[i].style, u = P.unit; b.transform = `translate(${((cx + (c.x - cx) * k) - x0) * u}px, ${(y1 - (cy + (c.y - cy) * k)) * u - P.above}px) translate(-50%, -50%) scale(${k.toFixed(4)})`; b.zIndex = c.z > .5 ? 3 : 2; });
+    if (!P) return; const [x0, , , y1] = P.view, edge = P.edge, { x: cx, y: cy } = Model.eye(), s = slot();
+    carts.forEach((c, i) => { const k = 11 / (11 - c.z), b = buttons[i].style, u = P.unit; b.transform = `translate(${((cx + (c.x - cx) * k) - edge) * u}px, ${(y1 - (cy + (c.y - cy) * k)) * u - P.above}px) translate(-50%, -50%) scale(${k.toFixed(4)})`; b.zIndex = c.z > .5 ? 3 : 2; });
     if (!at) return; name(cx, cy); const w = canvas.width, h = canvas.height, far = carts.some(c => c.path.length), px = x => Math.round((x - x0) / (P.view[2] - x0) * w), py = y => Math.round((y - P.view[1]) / (y1 - P.view[1]) * h);
     gl.viewport(0, 0, w, h); gl.uniform2f(at.res, w, h); gl.uniform2f(at.cam, cx, cy); gl.uniform4f(at.view, ...P.view); gl.uniform3f(at.size, P.half, P.pitch * .47, P.deep / 2); gl.uniform1f(at.ground, P.ground); gl.uniform1f(at.middle, P.middle);
     gl.uniform4fv(at.c, carts.flatMap(c => [c.x, c.y, c.z, Math.abs(c.x - s.x) < .02 && Math.abs(c.y - s.y) < .02 ? 1 : 0])); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
     // At rest only the stack and the slot need drawing.
-    const parts = far ? [P.view] : [P.under ? [P.view[0], P.view[1], P.view[2], P.floor] : [P.floor, P.view[1], P.view[2], P.view[3]], [P.disk[0] - .15, P.disk[1] - .15, P.disk[2] + .15, P.disk[3] + .15]];
+    const parts = far ? [P.view] : [P.under ? [x0, P.view[1], P.view[2], P.floor] : [P.floor, P.view[1], P.view[2], P.view[3]], [P.disk[0] - .15, P.disk[1] - .15, P.disk[2] + .15, P.disk[3] + .15]];
     for (const [a, b, c, d] of parts) { gl.scissor(px(a), py(b), px(c) - px(a), py(d) - py(b)); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   }
   function move(t) {
@@ -78,16 +78,18 @@ void main() {
   function insert(i, now) {
     const old = loaded; loaded = i; if (old !== i) { pile.splice(pile.indexOf(i), 1); pile.unshift(old); canvas.after(buttons[old]); }   // the one that comes out goes on top, so they slowly get out of order
     buttons.forEach((b, k) => { b.setAttribute('aria-pressed', k === i); b.title = k === i ? 'In the computer' : ''; b.classList.toggle('in', k === i); }); if (!P || old === i) return; if (now || still) return settle();
-    // Pulled towards the camera, so that it stays in the picture as it gets bigger.
-    const up = p => { const k = 11 / (11 - OUT), e = Model.eye(), to = a => p[a] + (e[a] - p[a]) * (1 - 1 / k) * .85; return { x: to('x'), y: to('y'), z: OUT }; }, c = carts[i], b = carts[old], s = slot(), h = home(old); c.over = false; c.from = b.from = null; hold = performance.now() + 230;
-    c.path = [[up(c), 220], [up(s), 380, .4], [s, 230]]; b.path = [[up(b), 170], [up(h), 380, -.3], [h, 220]]; wake();
+    const c = carts[i], b = carts[old], s = slot(), h = home(old), out = p => ({ x: p.x, y: p.y, z: P.out }); c.over = false; c.from = b.from = null; hold = performance.now() + 230;
+    // Straight out of the pile, across, level with the slot, then straight in. The part that is past the front of the case is cut away.
+    c.path = [[out(c), 220], [out(s), 380, .5], [s, 340]]; b.path = [[out(b), 260], [out(h), 380, -.3], [h, 220]]; wake();
   }
   // Where everything goes, in the units of the computer's scene.
   function place() {
-    const { L, tall, under, width, height } = Model.where(), [x0, y0, x1, y1] = L.view, unit = width / (x1 - x0), half = tall ? 1.9 : 1.1, pitch = tall ? .54 : .38, deep = under ? 1.1 : 2.3, room = pitch * (N - 1);
+    const { L, tall, under, width, height } = Model.where(), [x0, y0, x1, y1] = L.view, unit = width / (x1 - x0), half = tall ? 1.9 : 1.1, pitch = tall ? .54 : .38, deep = under ? 1.1 : 1.7, room = pitch * (N - 1);
     P = { unit, half, pitch, deep, under, disk: L.disk, above: height, middle: under ? 0 : x1 + 1.12, ground: under ? y0 - 1.15 - room : L.bottom - .2 }; P.floor = under ? y0 - .02 : x1 - .02;
-    P.view = under ? [x0, P.ground - .45, x1, y1] : [x0, y0, x1 + 2.55, y1]; const w = (P.view[2] - x0) * unit, h = (y1 - P.view[1]) * unit;
-    P.wide = w; P.high = h; P.type = unit * (tall ? .2 : .138); rack.style.cssText = `width: ${width}px; height: ${under ? h - height : 0}px; --below: ${h - height}px; left: ${$('pc').style.left || 0}; top: ${mini ? $('pc').offsetTop + height + 'px' : 0}; font-size: ${P.type}px`; rack.classList.toggle('under', under); canvas.style.cssText = `top: ${-height}px; width: ${w}px; height: ${h}px`; canvas.width = Math.round(w / 2); canvas.height = Math.round(h / 2); words.style.cssText = canvas.style.cssText; const dots = devicePixelRatio || 1; words.width = Math.round(w * dots); words.height = Math.round(h * dots);
+    // Coming towards the camera makes a cartridge look bigger, so the canvas reaches past the computer to the left and below.
+    P.out = deep + .1; P.edge = x0; const k = 11 / (11 - P.out), [ex, ey] = L.cam, far = ex + (L.lean || 0), left = far - (far - (P.disk[0] + P.disk[2]) / 2 + half) * k, foot = under ? P.ground - .45 : y0;
+    P.view = [Math.min(x0, left - .1), Math.min(foot, ey + .5 - (ey + .5 - P.ground) * k - .1), under ? x1 : x1 + 2.55, y1]; const w = (P.view[2] - P.view[0]) * unit, h = (y1 - P.view[1]) * unit;
+    P.wide = w; P.high = h; P.type = unit * (tall ? .2 : .138); rack.style.cssText = `width: ${width}px; height: ${under ? (y1 - foot) * unit - height : 0}px; --below: ${h - height}px; left: ${$('pc').style.left || 0}; top: ${mini ? $('pc').offsetTop + height + 'px' : 0}; font-size: ${P.type}px`; rack.classList.toggle('under', under); canvas.style.cssText = `top: ${-height}px; left: ${(P.view[0] - x0) * unit}px; width: ${w}px; height: ${h}px`; canvas.width = Math.round(w / 2); canvas.height = Math.round(h / 2); words.style.cssText = canvas.style.cssText; const dots = devicePixelRatio || 1; words.width = Math.round(w * dots); words.height = Math.round(h * dots);
     buttons.forEach(b => { b.style.width = half * 2 * unit + 'px'; b.style.height = pitch * unit + 'px'; }); settle();
   }
   const api = { insert, pick: () => {}, loaded: () => loaded, own: N - 1 }; Model.watch(draw, place); place(); return api;

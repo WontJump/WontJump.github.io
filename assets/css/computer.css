@@ -90,14 +90,14 @@ h1.name { margin: 0; font-size: 1.35rem; text-align: center; }
 .part pre { margin: 0; overflow-x: auto; }
 #ref { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 355px), 1fr)); gap: 24px 40px; }
 
+.tall.gaming #game { grid-template: "tv tv tv tv" auto "h1 h2 h3 h4" auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-content: center; gap: 12px 4px; }
+.tall .view { width: 100%; height: auto; }
+.tall #hud span, .tall #hud span:nth-child(n) { grid-row: 2; grid-column: auto; align-self: start; margin: 0; font-size: 12px; }
+.tall #hud b { font-size: 22px; }
 @media (max-width: 760px) {
   .desk { margin-inline: -.6rem; }
   #screen { padding: 12px 16px 20px; font-size: 16px; letter-spacing: -.04em; border-radius: 16px; }
   #pc > button { font-size: 16px; }
-  .gaming #game { grid-template: "tv tv tv tv" auto "h1 h2 h3 h4" auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-content: center; gap: 12px 4px; }
-  .view { width: 100%; height: auto; }
-  #hud span, #hud span:nth-child(n) { grid-row: 2; grid-column: auto; align-self: start; margin: 0; font-size: 12px; }
-  #hud b { font-size: 22px; }
   .tune button { padding: 8px 0; }
 }
 
