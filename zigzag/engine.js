@@ -647,7 +647,7 @@ function snap(m,mo,l,R,G,t,walls){const s=mo.snap,back=/\(reversed\)$/.test(m.ru
 // ---------- regions ----------
 const cols=Math.round((X1-X0)/RC),rows=Math.round((BOT-TOP)/RC);
 const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
-function regions(G){
+function regions(G,m,t){
   const Nn=cols*rows,wall=new Uint8Array(Nn),comp=new Int32Array(Nn).fill(-1);
   const cell=(x,y)=>{const cx=Math.floor((x-X0)/RC),cy=Math.floor((y-TOP)/RC);return cx<0||cy<0||cx>=cols||cy>=rows?-1:cy*cols+cx};
   for(const k in G.ropes){if(G.ral&&G.ral[k]!=null&&G.ral[k]<0.5)continue;const p=G.ropes[k];for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],m=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/1.5)+1;for(let j=0;j<=m;j++){const c=cell(a.x+(b.x-a.x)*j/m,a.y+(b.y-a.y)*j/m);if(c>=0)wall[c]=1}}}
@@ -656,12 +656,27 @@ function regions(G){
   const votes=Array.from({length:nc},()=>({}));
   for(const s of G.seeds){let c=cell(s.x,s.y);if(c<0)continue;if(comp[c]<0){for(const d of[1,-1,2,-2,3,-3]){const c2=cell(s.x+d*RC,s.y);if(c2>=0&&comp[c2]>=0){c=c2;break}}}if(comp[c]>=0){const v=votes[comp[c]];v[s.c]=(v[s.c]||0)+1}}
   const bc=baseCat(),cat=votes.map(v=>{let b=bc,m=0;for(const k in v)if(v[k]>m){m=v[k];b=k}return b});
+  const at=(x,y)=>{const c=comp[cell(x,y)];return c>=0?cat[c]:null};if(t<0)return{at,labels:[]}; // only asked what is where
+  const tint=k=>[...hex(CD[k][2]).map(v=>255-(255-v)*.42),255],tints=cat.map(tint),plain=tint(bc);
   const off=document.createElement('canvas');off.width=cols;off.height=rows;const ox=off.getContext('2d'),im=ox.createImageData(cols,rows);
-  for(let i=0;i<Nn;i++){let c=comp[i];if(c<0){const x=i%cols,y=(i/cols)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]]){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<cols&&Y<rows&&comp[Y*cols+X]>=0){c=comp[Y*cols+X];break}}}im.data.set([...hex(CD[c>=0?cat[c]:bc][2]).map(v=>255-(255-v)*.42),255],i*4)}
+  for(let i=0;i<Nn;i++){let c=comp[i];if(c<0){const x=i%cols,y=(i/cols)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]]){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<cols&&Y<rows&&comp[Y*cols+X]>=0){c=comp[Y*cols+X];break}}}im.data.set(c>=0?tints[c]:plain,i*4)}
   ox.putImageData(im,0,0);
-  const labels=[];mem.forEach((m,ci)=>{if(m.length<160||!CD[cat[ci]][0])return;let sx=0,sy=0;m.forEach(c=>{sx+=c%cols;sy+=(c/cols)|0});sx/=m.length;sy/=m.length;let best=m[0],bd2=1e9;m.forEach(c=>{const d=Math.hypot(c%cols-sx,((c/cols)|0)-sy);if(d<bd2){bd2=d;best=c}});labels.push({x:X0+(best%cols+.5)*RC,y:TOP+(((best/cols)|0)+.5)*RC,t:CD[cat[ci]][0]})});
-  return{off,labels};
+  return{off,at,labels:m?letters(m,t):lettersAt(mem,cat,wall)};
 }
+// At rest, each region's letter sits as near the middle of the region as it can without touching a string.
+function lettersAt(mem,cat,wall){const far=new Float32Array(cols*rows),at=(x,y)=>x<0||x>=cols?0:y<0||y>=rows?1e3:far[y*cols+x],out=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)far[y*cols+x]=wall[y*cols+x]?0:Math.min(at(x-1,y)+1,at(x,y-1)+1,at(x-1,y-1)+1.4,at(x+1,y-1)+1.4);
+  for(let y=rows-1;y>=0;y--)for(let x=cols-1;x>=0;x--)far[y*cols+x]=Math.min(far[y*cols+x],at(x+1,y)+1,at(x,y+1)+1,at(x+1,y+1)+1.4,at(x-1,y+1)+1.4);
+  mem.forEach((m,ci)=>{const c=cat[ci];if(m.length<160||!CD[c][0])return;let sx=0,sy=0,room=0;for(const i of m){sx+=i%cols;sy+=(i/cols)|0;room=Math.max(room,far[i])}sx/=m.length;sy/=m.length;room=Math.min(5,room);
+    let best=m[0],bd=1e9;for(const i of m){if(far[i]<room)continue;const d=Math.hypot(i%cols-sx,((i/cols)|0)-sy);if(d<bd){bd=d;best=i}}out.push({x:X0+(best%cols+.5)*RC,y:TOP+(((best/cols)|0)+.5)*RC,t:CD[c][0],c})});
+  return out}
+// During a move a letter glides straight to its new place. If that would take it through another category, or it has nowhere to go, it fades instead.
+function letters(m,t){const f=m.fly||(m.fly=flights(m)),u=sm(t);return f.map(({a,b})=>a&&b?{...b,x:lp(a.x,b.x,u),y:lp(a.y,b.y,u)}:a?{...a,al:1-sm(t/.4)}:{...b,al:sm((t-.6)/.4)})}
+function flights(m){const A=regions(cur).labels,B=regions(m.L2||(m.L2=layout(m.S2))).labels,out=[],pairs=[];
+  A.forEach((a,i)=>B.forEach((b,j)=>{if(a.c===b.c)pairs.push([Math.hypot(a.x-b.x,a.y-b.y),i,j])}));pairs.sort((p,q)=>p[0]-q[0]);
+  const mid=[.25,.5,.75].map(t=>[sm(t),regions(m.band?scene(m,t):swapScene(m,t),m,-1)]),ua=new Set(),ub=new Set();
+  for(const[,i,j]of pairs){if(ua.has(i)||ub.has(j))continue;const a=A[i],b=B[j];if(mid.some(([u,r])=>{const c=r.at(lp(a.x,b.x,u),lp(a.y,b.y,u));return c&&c!==a.c}))continue;ua.add(i);ub.add(j);out.push({a,b})}
+  A.forEach((a,i)=>{if(!ua.has(i))out.push({a})});B.forEach((b,j)=>{if(!ub.has(j))out.push({b})});return out}
 
 // ---------- drawing ----------
 function path(ctx,p,a,b){ctx.beginPath();ctx.moveTo(p[a].x,p[a].y);for(let i=a+1;i<b;i++){ctx.quadraticCurveTo(p[i].x,p[i].y,(p[i].x+p[i+1].x)/2,(p[i].y+p[i+1].y)/2)}ctx.lineTo(p[b].x,p[b].y)}
@@ -680,7 +695,7 @@ function drawG(ctx,G,reg,o){
   // The homepage spreads the picture out: it runs from x0 to x1, and its outer colours carry on to l and r.
   const x0=o.x0??X0,x1=o.x1??X1,l=o.l??x0,r=o.r??x1;ctx.fillStyle='#fff';ctx.fillRect(Math.min(0,l),0,Math.max(W,r)-Math.min(0,l),W);
   ctx.save();ctx.imageSmoothingEnabled=true;if(l<x0)ctx.drawImage(reg.off,0,0,1,rows,l,TOP,x0-l+1,BOT-TOP);if(r>x1)ctx.drawImage(reg.off,cols-1,0,1,rows,x1-1,TOP,r-x1+1,BOT-TOP);ctx.drawImage(reg.off,x0,TOP,x1-x0,BOT-TOP);ctx.restore();
-  ctx.font='italic 30px '+SERIF;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(30,25,40,.22)';reg.labels.forEach(l=>ctx.fillText(l.t,l.x,l.y));
+  ctx.font='italic 30px '+SERIF;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(30,25,40,.22)';reg.labels.forEach(l=>{ctx.globalAlpha=l.al??1;ctx.fillText(l.t,l.x,l.y)});ctx.globalAlpha=1;
   ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(l,TOP);ctx.lineTo(r,TOP);ctx.moveTo(l,BOT);ctx.lineTo(r,BOT);ctx.stroke();
   ctx.lineCap='round';ctx.lineJoin='round';
   for(const k in G.ropes){const p=G.ropes[k];ctx.globalAlpha=G.ral?.[k]??1;

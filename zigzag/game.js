@@ -42,7 +42,7 @@ function frame(now){
     else if(drag&&drag.m){m=drag.m;t=drag.t}
     else if(preview){m=preview;t=0.35}
     if(m)G=m.band?scene(m,t):swapScene(m,t);
-    const rk=m?'x'+t.toFixed(3)+m.rule+m.i+key(m.S2):'c'+key(S)+pi;if(rk!==regKey||!reg){reg=regions(G);regKey=rk}
+    const rk=m?'x'+t.toFixed(3)+m.rule+m.i+key(m.S2):'c'+key(S)+pi;if(rk!==regKey||!reg){reg=m?regions(G,m,t):regions(G);regKey=rk}
     const h=drag?drag.h:hover;if(h){if(h.t==='r')hi=new Set([h.k]);else hb=h.u}
     const ctx=cv.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(K,0,0,K,0,0);
     drawG(ctx,G,reg,{hi,hb});

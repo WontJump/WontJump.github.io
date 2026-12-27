@@ -19,7 +19,7 @@ function tick(dt) {
   if (wait > 0) { if ((wait -= dt) > 0) return; if (n >= path.length) return next(); const m = path[n]; t = 0; if (!m.band) m.L2 = layout(m.S2); say(lv.name, m.rule); }
   const m = path[n]; t += dt / (m.band ? 1.25 : .7);
   if (t >= 1) { board(m.S2); n++; wait = n < path.length ? .45 : 3; if (n >= path.length) say(lv.name, 'Proved'); return; }
-  now = m.band ? scene(m, t) : swapScene(m, ease(t)); reg = regions(now); dirty = true;
+  now = m.band ? scene(m, t) : swapScene(m, ease(t)); reg = regions(now, m, t); dirty = true;
 }
 function draw() {
   if (!dirty) return; dirty = false; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
