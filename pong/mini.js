@@ -3,6 +3,7 @@
 const { W, H, LEFT, RIGHT, HALF, REACH, R, DT } = Pong, cv = document.getElementById('mini'), ctx = cv.getContext('2d'), btn = document.getElementById('mini-stop');
 const o = { speed: 300, fog: 26, gap: .55, wobble: 55, wind: 0 };
 let w, pads = [H / 2, H / 2], aim = [H / 2, H / 2], score = [0, 0], dir = 1, n = 0, rest = 0, flash = null, last = 0, acc = 0, going = false, seen = true;
+let pulse = true; try { pulse = localStorage.getItem('pong-pulse') !== 'off'; } catch (_) {}
 let stopped = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const serve = () => { if (Math.max(...score) >= 7) score = [0, 0]; w = Pong.serve(o, dir); dir = -dir; n = 0; };
 function tick() {
@@ -25,8 +26,8 @@ function draw() {
   ctx.fillStyle = '#1a3fa8'; ctx.globalAlpha = rest > 0 ? .07 : .2; for (const p of w.beliefs[0].p) { disc(p.x, p.y, 5 * small); ctx.fill(); }
   ctx.strokeStyle = '#111'; ctx.lineWidth = 2 * K * small;
   if (rest > 0) { ctx.globalAlpha = 1; ctx.beginPath(); w.path.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](q[0] * K, q[1] * K)); ctx.stroke(); ctx.fillStyle = '#111'; disc(w.ball.x, w.ball.y, R); ctx.fill(); }
-  else if (w.ping && w.t - w.ping.t < .5) { const a = (w.t - w.ping.t) / .5; ctx.globalAlpha = 1 - a; disc(w.ping.x, w.ping.y, 10 + 26 * a); ctx.stroke(); }
-  if (flash) { ctx.globalAlpha = flash.t; disc(flash.side ? RIGHT : LEFT, flash.y, 8 + 22 * (1 - flash.t)); ctx.stroke(); }
+  else if (pulse && w.ping && w.t - w.ping.t < .5) { const a = (w.t - w.ping.t) / .5; ctx.globalAlpha = 1 - a; disc(w.ping.x, w.ping.y, 10 + 26 * a); ctx.stroke(); }
+  if (pulse && flash) { ctx.globalAlpha = flash.t; disc(flash.side ? RIGHT : LEFT, flash.y, 8 + 22 * (1 - flash.t)); ctx.stroke(); }
   ctx.globalAlpha = 1; ctx.fillStyle = '#222'; pads.forEach((p, i) => ctx.fillRect((i ? RIGHT + 4 : LEFT - 14) * K, (p - HALF) * K, 10 * K, 2 * HALF * K));
 }
 function frame(now) {

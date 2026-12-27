@@ -87,6 +87,10 @@ $('c-wind').onchange = e => { o.wind = e.target.checked ? 90 : 0; $('windnote').
 $('c-lost').onchange = e => { lost = e.target.checked; $('lostnote').hidden = !lost; aim0 = pads[0]; replay(); };
 function replay() { if (w) { dir = w.ball.vx > 0 ? 1 : -1; newPoint(); if (state === 'shown') state = 'play'; if (was === 'shown') was = 'play'; } names(); draw(); }
 $('kind').onchange = e => { o.exact = e.target.value === 'exact'; $('exactnote').hidden = !o.exact; replay(); }; $('kind').value = 'dots';
+// The circles that spread from each ping and each hit. The homepage court follows this choice.
+let pulse = true; try { pulse = localStorage.getItem('pong-pulse') !== 'off'; } catch (_) {}
+$('c-pulse').checked = pulse;
+$('c-pulse').onchange = e => { pulse = e.target.checked; try { localStorage.setItem('pong-pulse', pulse ? 'on' : 'off'); } catch (_) {} draw(); };
 $('c-land').onchange = $('c-ball').onchange = () => draw();
 $('c-wind').checked = $('c-lost').checked = $('c-land').checked = $('c-ball').checked = false;
 
@@ -119,11 +123,11 @@ function draw() {
     }
     const many = w.beliefs.length > 1;
     for (const b of w.beliefs) { if (!b.on) continue; if (b.g) { smoke(b.g, many ? COL[Math.sign(b.wind)] : COL[-1], end ? .3 : many ? .7 : .9); continue; } ctx.fillStyle = many ? COL[Math.sign(b.wind)] : COL[-1]; ctx.globalAlpha = (many ? .17 : .2) * (end ? .35 : 1); for (const p of b.p) { disc(p.x, p.y, 5); ctx.fill(); } }
-    if (w.ping && !end) { const age = (w.t - w.ping.t) / .5; if (age < 1) { ctx.globalAlpha = 1 - age; ctx.strokeStyle = '#111'; ctx.lineWidth = 2 * K; disc(w.ping.x, w.ping.y, 10 + 26 * age); ctx.stroke(); } }
+    if (pulse && w.ping && !end) { const age = (w.t - w.ping.t) / .5; if (age < 1) { ctx.globalAlpha = 1 - age; ctx.strokeStyle = '#111'; ctx.lineWidth = 2 * K; disc(w.ping.x, w.ping.y, 10 + 26 * age); ctx.stroke(); } }
     ctx.globalAlpha = 1;
     if (end) { ctx.strokeStyle = '#111'; ctx.lineWidth = 2 * K; ctx.beginPath(); w.path.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](...pt(...q))); ctx.stroke(); }
     if (end || $('c-ball').checked) { ctx.fillStyle = '#111'; disc(w.ball.x, w.ball.y, R); ctx.fill(); }
-    if (flash) { ctx.globalAlpha = flash.t; ctx.strokeStyle = '#111'; ctx.lineWidth = 3 * K; disc(flash.side ? RIGHT : LEFT, flash.y, 8 + 22 * (1 - flash.t)); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (pulse && flash) { ctx.globalAlpha = flash.t; ctx.strokeStyle = '#111'; ctx.lineWidth = 3 * K; disc(flash.side ? RIGHT : LEFT, flash.y, 8 + 22 * (1 - flash.t)); ctx.stroke(); ctx.globalAlpha = 1; }
   }
   ctx.fillStyle = ctx.strokeStyle = demo ? '#222' : '#a11d10';
   if (w && w.me) {
@@ -133,7 +137,7 @@ function draw() {
     let c = 0; for (let i = 0; i < 100; i++) { c += n[i]; if (c > 0) { const k = c / (on.length * Pong.N), mix = demo ? [34, 34, 34] : [161, 29, 16]; ctx.fillStyle = `rgb(${mix.map(v => Math.round(255 - (255 - v) * k))})`; box(LEFT - 14, i * 5, 10, 5.4); } }
     ctx.fillStyle = demo ? '#222' : '#a11d10';
     const g = goal(), [x0, y0] = pt(LEFT + 2, g), [x1, y1] = pt(LEFT + 14, g - 7), [x2, y2] = pt(LEFT + 14, g + 7); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.fill();
-    if (w.ping && w.ping.me !== undefined && !end) { const age = (w.t - w.ping.t) / .5; if (age < 1) { ctx.globalAlpha = 1 - age; ctx.lineWidth = 2 * K; disc(LEFT - 9, w.ping.me, 10 + 14 * age); ctx.stroke(); ctx.globalAlpha = 1; } }
+    if (pulse && w.ping && w.ping.me !== undefined && !end) { const age = (w.t - w.ping.t) / .5; if (age < 1) { ctx.globalAlpha = 1 - age; ctx.lineWidth = 2 * K; disc(LEFT - 9, w.ping.me, 10 + 14 * age); ctx.stroke(); ctx.globalAlpha = 1; } }
     if (end || $('c-ball').checked) { const [a, b] = pt(LEFT - 15, pads[0] - HALF), [e, f] = pt(LEFT - 3, pads[0] + HALF); ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5 * K; ctx.strokeRect(Math.min(a, e), Math.min(b, f), Math.abs(e - a), Math.abs(f - b)); }
   } else box(LEFT - 14, pads[0] - HALF, 10, 2 * HALF);
   ctx.fillStyle = '#222'; box(RIGHT + 4, pads[1] - HALF, 10, 2 * HALF);
