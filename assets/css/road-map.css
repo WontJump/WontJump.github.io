@@ -1,0 +1,30 @@
+/* The road map, on a whiteboard. road.js draws the road. */
+.wide > .site-header, .wide > .content, .wide > .site-footer { max-width: 50rem; }
+.board { margin: 1.6rem 0 2.5rem; }
+#plan { position: relative; padding: 26px 58px 34px; border: 9px solid #c3c8cd; border-radius: 10px; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .9) 38%, transparent 47%), radial-gradient(60% 30% at 70% 80%, #eceff2, transparent), #f8fafb; box-shadow: inset 0 0 0 1px #9aa1a8, inset 0 2px 7px rgba(0, 0, 0, .16), 0 1px 0 #8f969d, 0 5px 14px rgba(0, 0, 0, .18); color: #2b2f36; font: 15px/1.35 "Marker Felt", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive; }
+#plan svg { position: absolute; top: 0; left: 0; pointer-events: none; }
+#plan section { position: relative; margin: 0 0 26px; }
+#plan section:last-child { margin: 0; }
+#plan h3 { margin: 0 0 14px; color: var(--pen); font: inherit; font-size: 21px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+#plan ul { display: flex; gap: 22px; margin: 0; padding: 0; list-style: none; }
+#plan li { flex: 1 1 0; margin: 0; text-align: center; }
+#plan section:nth-of-type(even) h3 { text-align: right; }
+#plan section:nth-of-type(even) ul { flex-direction: row-reverse; }
+#plan .spot { position: relative; display: grid; place-items: center; width: 34px; height: 34px; margin: 0 auto 14px; color: var(--pen); font-size: 19px; line-height: 1; }
+#plan b { color: var(--pen); font-size: 19px; font-weight: normal; }
+#plan em { color: #d5342b; font-size: 17px; font-style: normal; }
+#plan p { max-width: 15.5rem; margin: 2px auto 0; }
+#plan .idea { color: #626b76; }
+.tray { position: relative; display: flex; align-items: end; gap: 14px; width: 74%; height: 34px; box-sizing: border-box; margin: 0 auto; padding: 0 20px 6px; border-radius: 0 0 7px 7px; background: linear-gradient(#7d848b, #a9afb5 35%, #c6cbd0); box-shadow: 0 5px 10px rgba(0, 0, 0, .2); }
+.tray::after { content: ""; position: absolute; inset: auto 0 0; height: 9px; border-radius: 2px 2px 7px 7px; background: linear-gradient(#f3f5f6, #cdd2d6 30%, #a2a9b0); box-shadow: 0 -1px 2px rgba(0, 0, 0, .25); }
+.tray .pen, .tray .rubber { flex: 0 1 auto; min-width: 0; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .4)); }
+.tray .pen { width: 98px; height: 18px; } .tray .pen:nth-of-type(3) { transform: rotate(-1.2deg); } .tray .pen:nth-of-type(5) { transform: translateX(-3px) rotate(.9deg); }
+.tray .rubber { width: 66px; height: 26px; margin-left: auto; }
+@media (max-width: 680px) {
+  #plan { padding: 22px 14px 40px 12px; }
+  #plan ul, #plan section:nth-of-type(even) ul { flex-direction: column; gap: 20px; }
+  #plan h3, #plan section:nth-of-type(even) h3 { margin-left: 56px; text-align: left; }
+  #plan li { display: grid; grid-template-columns: 34px 1fr; gap: 22px; text-align: left; }
+  #plan .spot { margin: 0; } #plan p { margin-left: 0; }
+  .tray { width: 90%; gap: 9px; padding: 0 12px 6px; } .tray .pen { width: 66px; height: 12px; margin-bottom: 1px; } .tray .pen:nth-of-type(5) { display: none; } .tray .rubber { width: 46px; height: 18px; }
+}

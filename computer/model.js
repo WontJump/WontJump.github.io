@@ -5,7 +5,7 @@ const Model = (() => {
   const D = 11, $ = i => document.getElementById(i), mini = 'mini' in $('pc').dataset;   // the small one on the homepage
   // Sizes in the scene's units: half-width, top and bottom of the case, then boxes as [left, bottom, right, top].
   const WIDE = { half: 3.6, top: 2.85, bottom: -2.85, glass: [-3.12, -1.42, 3.12, 2.42], disk: [-3.12, -2.38, -.76, -1.94], neu: [.82, -2.44, 1.62, -1.88], run: [2.1, -2.44, 3.12, -1.88], lamp: [1.86, -2.16], view: [-4.1, -3.25, 4.1, 3.3], cam: [5.2, 5.4], lean: 2.4 };
-  const TALL = { half: 2.3, top: 3.4, bottom: -3.95, glass: [-2.02, -2.0, 2.02, 3.08], disk: [-2.02, -2.92, 2.02, -2.32], neu: [-2.02, -3.66, -.92, -3.06], run: [-.32, -3.66, 2.02, -3.06], lamp: [-.62, -3.36], view: [-2.42, -4.35, 2.62, 4.0], cam: [3.6, 5.6] };
+  const TALL = { half: 2.3, top: 3.4, bottom: -3.95, glass: [-2.02, -2.0, 2.02, 3.08], disk: [-1.28, -2.92, 1.28, -2.32], neu: [-2.02, -3.66, -.92, -3.06], run: [-.32, -3.66, 2.02, -3.06], lamp: [-.62, -3.36], view: [-2.42, -4.35, 2.62, 4.0], cam: [3.6, 5.6] };
   const FRAG = `precision highp float;
 uniform vec2 res, cam; uniform vec4 view, glass, disk, neu, run; uniform vec3 body; uniform vec2 lamp; uniform vec3 dark, lit; uniform float on, push, pushN;
 float box(vec3 p, vec3 b, float r) { vec3 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - r; }

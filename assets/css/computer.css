@@ -85,11 +85,6 @@ h1.name { margin: 0; font-size: 1.35rem; text-align: center; }
 #pc > :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .flat #screen { background: #181a38; } .flat.mono #screen { background: #13211b; } .flat #run { background: var(--accent); } .flat { background: #ece7da; border-radius: 20px; }
 
-.part { margin-top: 5rem; }
-.part code, .part pre { font: 13px/1.6 var(--mono); }
-.part pre { margin: 0; overflow-x: auto; }
-#ref { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 355px), 1fr)); gap: 24px 40px; }
-
 .tall.gaming #game { grid-template: "tv tv tv tv" auto "h1 h2 h3 h4" auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-content: center; gap: 12px 4px; }
 .tall .view { width: 100%; height: auto; }
 .tall #hud span, .tall #hud span:nth-child(n) { grid-row: 2; grid-column: auto; align-self: start; margin: 0; font-size: 12px; }

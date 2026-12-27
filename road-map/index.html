@@ -1,0 +1,56 @@
+---
+layout: default
+css: road-map
+title: Road map for the Hom Computer
+description: "AI-generated. What the Hom Computer can do so far, and what comes next: each stage starts from an idea in category theory."
+---
+<h1>Road map for the Hom Computer</h1>
+<p>What’s built, and what I plan to add to <a href="{{ '/computer/' | relative_url }}">the Hom Computer</a>. Each stop starts from an idea in category theory.</p>
+<div class="board"><div id="plan">
+<section style="--pen: #23834a"><h3>Built so far</h3>
+<ul>
+<li class="built"><span class="spot"></span><div><b>The computer</b><p>A processor, memory, an operating system and a language.</p><p class="idea">from arrows in a bicartesian closed category</p></div></li>
+<li class="built"><span class="spot"></span><div><b>Games</b><p>A screen, a joystick and HOOM.</p><p class="idea">from one arrow for each system call</p></div></li>
+<li class="built"><span class="spot"></span><div><b>Chance</b><p>Coin tosses, and working out odds from evidence.</p><p class="idea">from a monad of distributions</p></div></li>
+</ul></section>
+<section style="--pen: #c9302c"><h3>Numbers and limits</h3>
+<ul>
+<li class="next"><span class="spot">1</span><div><b>Fractions</b> <em>next!</em><p>Fixed point, floating point, then exact real numbers.</p><p class="idea">from rounding as an adjunction</p></div></li>
+<li><span class="spot">2</span><div><b>Limits</b><p>Questions no program can answer.</p><p class="idea">from Lawvere’s fixed-point theorem</p></div></li>
+</ul></section>
+<section style="--pen: #b35c00"><h3>Memory</h3>
+<ul>
+<li><span class="spot">3</span><div><b>Virtual memory</b><p>Every program gets its own private view of memory.</p><p class="idea">from partial arrows</p></div></li>
+<li><span class="spot">4</span><div><b>Caches</b><p>Keeping recent data close by, so it’s quick to reach.</p><p class="idea">from machines you can’t tell apart</p></div></li>
+<li><span class="spot">5</span><div><b>Garbage collection</b><p>Reusing memory once a program has finished with it.</p><p class="idea">from a least fixed point</p></div></li>
+</ul></section>
+<section style="--pen: #1b7f86"><h3>A whole computer</h3>
+<ul>
+<li><span class="spot">6</span><div><b>Disk and files</b><p>Things that survive being switched off, on a device that interrupts.</p><p class="idea">from lenses</p></div></li>
+<li><span class="spot">7</span><div><b>Launching programs</b><p>A command line that starts other programs.</p><p class="idea">from evaluation, [A, B] × A → B</p></div></li>
+</ul></section>
+<section style="--pen: #2456b8"><h3>More than one</h3>
+<ul>
+<li><span class="spot">8</span><div><b>Two processors</b><p>Both sharing one memory.</p><p class="idea">from a weaker interchange law</p></div></li>
+<li><span class="spot">9</span><div><b>A network</b><p>Two Hom Computers playing Cloud Pong over a bad line.</p><p class="idea">from tensor and trace</p></div></li>
+</ul></section>
+<section style="--pen: #7b3aa0"><h3>Closing the loop</h3>
+<ul>
+<li><span class="spot">10</span><div><b>Compiling</b><p>How a line you type becomes machine code.</p><p class="idea">from functors</p></div></li>
+<li><span class="spot">11</span><div><b>It builds itself</b><p>The compiler, written in its own language.</p><p class="idea">from a fixed point</p></div></li>
+</ul></section>
+</div><div class="tray" aria-hidden="true">
+<svg width="0" height="0"><defs>
+  <linearGradient id="shine" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".22" stop-color="#fff" stop-opacity=".6"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-opacity="0"/><stop offset="1" stop-opacity=".42"/></linearGradient>
+  <symbol id="pen" viewBox="0 0 100 18">
+    <path d="M36 3H92V15H36Z" fill="#f4f5f3"/><path d="M91 3H94Q99 3 99 9T94 15H91Z" fill="currentColor"/>
+    <path d="M47 3H50V15H47ZM52 3H53.2V15H52Z" fill="currentColor"/><path d="M58 7.4H82M58 10.6H74" stroke="currentColor" stroke-width="1.5" opacity=".75"/>
+    <path d="M7 3.2Q2 3.6 2 9T7 14.8L37 16V2Z" fill="currentColor"/><path d="M24 3.4V14.6M27 3.2V14.8M30 3V15" stroke="#000" stroke-width="1.1" opacity=".28"/><path d="M37 2V16" stroke="#000" stroke-width=".9" opacity=".45"/>
+    <path d="M7 3.2Q2 3.6 2 9T7 14.8L37 16V15H94Q99 15 99 9T94 3H37V2Z" fill="url(#shine)"/>
+  </symbol>
+</defs></svg>
+<svg class="pen" style="color: #2b2f36"><use href="#pen"/></svg><svg class="pen" style="color: #d0342c"><use href="#pen"/></svg><svg class="pen" style="color: #2456b8"><use href="#pen"/></svg><svg class="pen" style="color: #23834a"><use href="#pen"/></svg>
+<svg class="rubber" viewBox="0 0 66 26"><path d="M2 15H64V25H2Z" fill="#d8d2c2"/><path d="M2 18.4H64M2 21.8H64" stroke="#8d8777" stroke-width=".9" opacity=".7"/><path d="M5 2H61Q65 2 65 6V16H1V6Q1 2 5 2Z" fill="#33435c"/><path d="M5 2H61Q65 2 65 6V16H1V6Q1 2 5 2Z" fill="url(#shine)" opacity=".75"/><path d="M16 9.5H50" stroke="#fff" stroke-width="2" opacity=".55"/></svg>
+</div></div>
+<p class="ai"><b>AI-generated.</b> Made by Claude, an AI model. It may contain mistakes.</p>
+<script src="road.js?v={{ site.time | date: '%s' }}"></script>
