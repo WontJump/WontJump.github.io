@@ -13,6 +13,7 @@ description: Willem (Will) Jump is a PhD student in theoretical computer science
 <h1 class="section">Miscellaneous</h1>
 
 <ul class="post-list">
+  <li><time datetime="2026-12-27">27 Dec 2026</time> <a href="{{ '/computer/' | relative_url }}">A computer built from category theory</a></li>
   <li><time datetime="2026-12-26">26 Dec 2026</time> <a href="{{ '/pong/' | relative_url }}">Cloud Pong: play without seeing the ball</a></li>
   <li><time datetime="2026-12-26">26 Dec 2026</time> <a href="{{ '/probability-map/' | relative_url }}">What probability theory is for</a></li>
   <li><time datetime="2026-12-26">26 Dec 2026</time> <a href="{{ '/track-b-map/' | relative_url }}">What Track B theoretical computer science is for</a></li>

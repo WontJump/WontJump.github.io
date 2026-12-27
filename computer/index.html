@@ -1,5 +1,77 @@
 ---
-layout: null
-sitemap: false
+layout: default
+css: computer
+title: A computer built from category theory
+description: "AI-generated. A small retro computer you can use: a processor simulated gate by gate, with its own operating system, programming language and games."
 ---
-<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Private</title><meta http-equiv="refresh" content="0; url=/private/"><a href="/private/">Private</a>
+<h1 class="name">A computer built from category theory</h1>
+<div class="desk"><section id="pc" aria-label="Computer">
+  <canvas id="body" aria-hidden="true"></canvas>
+  <div id="screen">
+    <p class="top"><span>CATEGORICAL COMPUTER</span><span id="status" role="status">READY</span></p>
+    <div class="edit"><pre id="ink" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Program"></textarea></div>
+    <div id="cons" tabindex="0" role="log" aria-label="Output"></div>
+    <div id="game"><div class="view"><canvas id="tv" width="64" height="48" tabindex="0" aria-label="Game screen"></canvas><p id="say" aria-live="polite"></p></div>
+      <div id="hud"><span><i id="n0">HEALTH</i><b id="h0">100</b></span><span><i id="n1">SHELLS</i><b id="h1">20</b></span><span><i id="n2">DEMONS</i><b id="h2">9</b></span><span>FPS<b id="h3">–</b></span></div></div>
+    <label class="typed" id="ask" hidden>INPUT&gt;<input id="keys" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  </div>
+  <button id="new">NEW</button>
+  <button id="run">RUN</button>
+</section>
+<div id="rack" role="group" aria-label="Cartridges"><canvas id="carts" aria-hidden="true"></canvas></div>
+<div id="play" hidden>
+  <div id="pad"><canvas id="joy" aria-hidden="true"></canvas><div id="stick" role="group" aria-label="Joystick: drag to move and turn"></div><button id="fire" aria-label="Fire"></button></div>
+  <p class="howto" id="howto-hoom"><span class="keys">Arrow keys move and turn, A and D step sideways, Space fires, Esc stops. You can also drag the stick.</span><span class="fingers">Push the stick to move and turn. The red button fires.</span> Clear out every demon, then reach the airlock. Fireballs can be dodged. Close shots hit twice as hard.</p>
+  <p class="howto" id="howto-pong"><span class="keys">The up and down arrows move the red paddle, Space starts, Esc stops. You can also drag the stick.</span><span class="fingers">Push the stick up and down to move the red paddle. The red button starts.</span> You never see the ball. The cloud is 64 guesses at where it is, and a yellow cross is a ping, which can be several pixels wrong. The odds are the share of guesses your paddle would meet if it stayed where it is, so they are rough. First to 7 wins.</p>
+  <p class="tune"><span id="pace"></span> <button id="faster">Skip the gates</button> <button id="mute">Sound on</button> <button id="tint">Colour screen</button></p>
+</div></div>
+<p class="ai"><b>AI-generated.</b> The computer, its language, its games and everything written on this page were made by Claude, an AI model. It may contain mistakes.</p>
+<p>The cartridge in the slot is HOOM, a game: press RUN to play it. Click another cartridge to load it, or type your own program on the screen. Red cartridges are games, and green ones use chance.</p>
+<p>Your program is checked, compiled, scheduled by a small operating system and run on a 16-bit processor, simulated one logic gate at a time.</p>
+
+<section class="part"><h2>Writing a program</h2>
+<p>Load a cartridge to see an example, change it, and press RUN. Ctrl or ⌘ with Return also runs it. Every program needs a line starting <code>def main =</code>.</p>
+<div id="ref">
+<pre>def name x y = body
+type Maybe a = Nothing | Just a
+let x = 1 in x + 1
+let f n = if n == 0 then 0 else f (n - 1) in f 9
+let (a, b) = (1, 2) in a + b
+fun x -> x * 2
+match xs with Nil -> 0 | Cons (x, r) -> x
+first; second              -- in order
+f >> g      x |> f         -- compose, apply
+1 :: [2, 3]     "text"     'c'
+#[10, 20] ! 1              -- array, item 1
+100 >>> 2                  -- shift right</pre>
+<pre>print "text"    show 42    line 42
+map filter fold each append
+range sum length not id
+putc 'a'        write one character
+getc ()         read one (-1 at the end)
+coin ()         toss a fair coin
+chance 1 3      true one time in three
+uniform 1 6     roll a die
+observe (x > 2) keep only runs where it's true
+chart (estimate 500 model)   by sampling
+chart (exact 10 model)       by up to 10 tosses
+send 5          to the next process
+recv ()         from the previous one
+|               alone on a line: starts
+                the next process (up to 4)
+column (x, height, picture)
+sprite (x, height, picture)
+dot (x, y, colour)
+flip ()         show the finished frame
+keys ()         buttons held, time passed</pre></div></section>
+
+<script src="hardware.js?v={{ site.time | date: '%s' }}"></script>
+<script src="fast.js?v={{ site.time | date: '%s' }}"></script>
+<script src="engine.js?v={{ site.time | date: '%s' }}"></script>
+<script src="system.js?v={{ site.time | date: '%s' }}"></script>
+<script src="software.js?v={{ site.time | date: '%s' }}"></script>
+<script src="machine.js?v={{ site.time | date: '%s' }}"></script>
+<script src="model.js?v={{ site.time | date: '%s' }}"></script>
+<script src="joystick.js?v={{ site.time | date: '%s' }}"></script>
+<script src="stack.js?v={{ site.time | date: '%s' }}"></script>
+<script src="ui.js?v={{ site.time | date: '%s' }}"></script>
