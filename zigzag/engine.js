@@ -677,10 +677,11 @@ function label(ctx,t,x,y,col,sz,al){ctx.globalAlpha=al??1;ctx.font=`italic ${(sz
 const wcol=l=>lv.WI[l]?.col||'#888';
 function drawG(ctx,G,reg,o){
   o=o||{};
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,W);
-  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(reg.off,X0,TOP,X1-X0,BOT-TOP);ctx.restore();
+  // The homepage spreads the picture out: it runs from x0 to x1, and its outer colours carry on to l and r.
+  const x0=o.x0??X0,x1=o.x1??X1,l=o.l??x0,r=o.r??x1;ctx.fillStyle='#fff';ctx.fillRect(Math.min(0,l),0,Math.max(W,r)-Math.min(0,l),W);
+  ctx.save();ctx.imageSmoothingEnabled=true;if(l<x0)ctx.drawImage(reg.off,0,0,1,rows,l,TOP,x0-l+1,BOT-TOP);if(r>x1)ctx.drawImage(reg.off,cols-1,0,1,rows,x1-1,TOP,r-x1+1,BOT-TOP);ctx.drawImage(reg.off,x0,TOP,x1-x0,BOT-TOP);ctx.restore();
   ctx.font='italic 30px '+SERIF;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(30,25,40,.22)';reg.labels.forEach(l=>ctx.fillText(l.t,l.x,l.y));
-  ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X0,TOP);ctx.lineTo(X1,TOP);ctx.moveTo(X0,BOT);ctx.lineTo(X1,BOT);ctx.stroke();
+  ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(l,TOP);ctx.lineTo(r,TOP);ctx.moveTo(l,BOT);ctx.lineTo(r,BOT);ctx.stroke();
   ctx.lineCap='round';ctx.lineJoin='round';
   for(const k in G.ropes){const p=G.ropes[k];ctx.globalAlpha=G.ral?.[k]??1;
     if(o.hi&&o.hi.has(k)){ctx.strokeStyle='rgba(161,29,16,.16)';ctx.lineWidth=16;path(ctx,p,0,N-1);ctx.stroke()}
