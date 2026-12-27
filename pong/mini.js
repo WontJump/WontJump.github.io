@@ -1,10 +1,9 @@
 // The small court on the homepage: two computers playing Cloud Pong.
 {
-const { W, H, LEFT, RIGHT, HALF, REACH, R, DT } = Pong, cv = document.getElementById('mini'), ctx = cv.getContext('2d'), btn = document.getElementById('mini-stop');
+const { W, H, LEFT, RIGHT, HALF, REACH, R, DT } = Pong, cv = Home.canvas(), ctx = cv.getContext('2d');
 const o = { speed: 300, fog: 26, gap: .55, wobble: 55, wind: 0 };
-let w, pads = [H / 2, H / 2], aim = [H / 2, H / 2], score = [0, 0], dir = 1, n = 0, rest = 0, flash = null, last = 0, acc = 0, going = false, seen = true;
+let w, pads = [H / 2, H / 2], aim = [H / 2, H / 2], score = [0, 0], dir = 1, n = 0, rest = 0, flash = null, acc = 0;
 let pulse = true; try { pulse = localStorage.getItem('pong-pulse') !== 'off'; } catch (_) {}
-let stopped = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const serve = () => { if (Math.max(...score) >= 7) score = [0, 0]; w = Pong.serve(o, dir); dir = -dir; n = 0; };
 function tick() {
   if (rest > 0) { if ((rest -= DT) <= 0) serve(); return; }
@@ -30,17 +29,6 @@ function draw() {
   if (pulse && flash) { ctx.globalAlpha = flash.t; disc(flash.side ? RIGHT : LEFT, flash.y, 8 + 22 * (1 - flash.t)); ctx.stroke(); }
   ctx.globalAlpha = 1; ctx.fillStyle = '#222'; pads.forEach((p, i) => ctx.fillRect((i ? RIGHT + 4 : LEFT - 14) * K, (p - HALF) * K, 10 * K, 2 * HALF * K));
 }
-function frame(now) {
-  if (stopped || !seen || document.hidden) { going = false; return; }
-  acc += Math.min(.05, (now - last) / 1000); last = now; while (acc >= DT) { acc -= DT; tick(); }
-  draw(); requestAnimationFrame(frame);
-}
-// It runs only while it is on the screen.
-const go = () => { btn.textContent = stopped ? 'Start' : 'Pause'; if (!going && !stopped && seen && !document.hidden) { going = true; last = performance.now(); requestAnimationFrame(frame); } };
-btn.onclick = () => { stopped = !stopped; go(); };
-new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }).observe(cv);
-document.addEventListener('visibilitychange', go);
-new ResizeObserver(() => { const d = devicePixelRatio || 1; cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.clientHeight * d); draw(); }).observe(cv);
 serve(); for (let i = 0; i < 45; i++) tick();
-btn.hidden = false; go();
+Home.run({ draw, tick(dt) { acc += dt; while (acc >= DT) { acc -= DT; tick(); } }, resize(w, h, d) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } });
 }

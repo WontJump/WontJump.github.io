@@ -54,11 +54,19 @@ time { font-size: .9em; font-variant-numeric: tabular-nums; white-space: nowrap;
 .post-list { margin: 0; padding: 0; list-style: none; }
 .post-list li { display: grid; grid-template-columns: 7.2rem 1fr; align-items: baseline; padding: .7rem 0; border-top: 1px solid var(--line); }
 
-.court { display: block; border: 1px solid #bbb; }
-.court:hover { border-color: var(--ink); }
-.court canvas { display: block; width: 100%; aspect-ratio: 8 / 5; }
-.court-note { display: flex; justify-content: space-between; gap: 1.5rem; margin: .6rem 0 3.6rem; color: var(--muted); font-size: .9rem; }
-.court-note button { flex: none; align-self: start; }
+.court { position: relative; display: block; aspect-ratio: 8 / 5; overflow: hidden; border: 1px solid #bbb; color: var(--ink); text-decoration: none; }
+.court:hover { border-color: var(--ink); color: var(--ink); }
+.court canvas { display: block; width: 100%; height: 100%; border: 0; }
+.world { position: absolute; left: 0; top: 0; will-change: transform; }
+.world svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.strip { position: absolute; inset: auto 0 0; height: 2.3rem; padding: 0 .8rem; overflow: hidden; border-top: 1px solid #bbb; background: #fff; font-size: .88rem; line-height: 2.3rem; white-space: nowrap; text-overflow: ellipsis; }
+.strip i { display: inline-block; width: 22px; height: 8px; margin-right: .5em; }
+.strip span { margin-left: .7em; color: var(--muted); }
+.court-note { display: flex; align-items: baseline; gap: .6rem 1.5rem; margin: .9rem 0 3.6rem; color: var(--muted); font-size: .9rem; }
+.court-note span { flex: 1; }
+.court-note button { flex: none; }
+.go { flex: none; padding: .35rem .95rem; border: 1px solid var(--link); text-decoration: none; }
+.go:hover { border-color: var(--accent); background: var(--accent); color: #fff; }
 
 .post-header { margin-bottom: 2.4rem; }
 .post-header h1 { margin-bottom: .4rem; }
@@ -85,6 +93,11 @@ time { font-size: .9em; font-variant-numeric: tabular-nums; white-space: nowrap;
   body { padding: 1.6rem 1.2rem 3rem; font-size: 16.5px; }
   .site-header { gap: .3rem 1.1rem; margin-bottom: 2.6rem; }
   .post-list li { grid-template-columns: 1fr; }
+  .strip .line { display: none; }
+  .court-note { flex-wrap: wrap; }
+  .court-note span { flex: 1 0 100%; }
+  .go { order: -1; }
+  .court-note span { order: -2; }
   .prose .portrait { float: none; display: block; width: 100%; max-width: 300px; margin: 0 0 1.8rem; }
 }
 

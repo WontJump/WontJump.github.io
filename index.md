@@ -4,8 +4,11 @@ title: Will Jump
 description: Willem (Will) Jump is a PhD student in theoretical computer science at the University of Birmingham, working on probability, computation and category theory.
 ---
 
-<a class="court" href="{{ '/pong/' | relative_url }}" aria-label="Play Cloud Pong"><canvas id="mini" role="img" aria-label="Two computers playing Pong. The ball is shown only as a cloud of places it could be."></canvas></a>
-<p class="court-note"><span>Two computers playing Pong. Neither can see the ball. <a href="{{ '/pong/' | relative_url }}">Play it yourself</a></span> <button id="mini-stop" hidden>Pause</button></p>
+<div hidden>
+<a class="court" id="scene" href="{{ '/pong/' | relative_url }}"></a>
+<p class="court-note"><span id="scene-say"></span> <button id="scene-stop" hidden>Pause</button> <a class="go" id="scene-go" href="{{ '/pong/' | relative_url }}"></a></p>
+</div>
+<script src="{{ '/assets/js/home.js' | relative_url }}?v={{ site.time | date: '%s' }}" data-root="{{ '/' | relative_url }}" data-v="{{ site.time | date: '%s' }}"></script>
 
 <h1 class="section">Miscellaneous</h1>
 
@@ -23,6 +26,3 @@ description: Willem (Will) Jump is a PhD student in theoretical computer science
   <li><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%d %b %Y" }}</time> <a href="{{ post.url | relative_url }}">{{ post.title }}</a></li>
 {% endfor %}
 </ul>
-
-<script src="{{ '/pong/engine.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
-<script src="{{ '/pong/mini.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
