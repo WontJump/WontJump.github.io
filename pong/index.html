@@ -6,7 +6,7 @@ description: "AI-generated. A game of Pong where you never see the ball, only a 
 ---
 <h1>Cloud Pong</h1>
 <p class="ai"><b>AI-generated.</b> This game was designed, written and coded by Claude, an AI model. It may contain mistakes.</p>
-<p class="intro">You never see the ball. You see a cloud of the places it could be, and so does the computer. The cloud spreads as time passes and shrinks at each ping, which is a rough measurement of the ball’s position.</p>
+<p class="intro">You never see the ball. You see a cloud of the places it could be, and so does the computer. The cloud spreads as time passes and shrinks at each ping, which is a rough measurement of the ball’s position. Hit the ball near the edge of your paddle to send it back faster. Your paddle’s movement counts too: move the way the ball is drifting to speed it up, or against it to slow it down.</p>
 <div class="pong">
   <section>
     <div id="stage">
@@ -27,7 +27,7 @@ description: "AI-generated. A game of Pong where you never see the ball, only a 
       <p class="small" id="exactnote" hidden>This is Bayes’ rule with no guesses. The darker a spot is, compared with the rest of the cloud, the more likely the ball covers it.</p>
     </div>
     <div>
-      <h2>Make it harder</h2>
+      <h2>Change the rules</h2>
       <label class="ck"><input type="checkbox" id="c-wind"> Unknown wind</label>
       <p class="small" id="windnote" hidden>The wind blows one of three ways for the whole point. You are not told how likely each one is, so there are three clouds and not one. A cloud is dropped when the evidence fits another at least 50 times better.</p>
       <label class="ck"><input type="checkbox" id="c-lost"> Unknown paddle</label>
@@ -36,7 +36,9 @@ description: "AI-generated. A game of Pong where you never see the ball, only a 
       <label>Ping error <output id="o-fog"></output><input type="range" id="s-fog" min="5" max="80" step="1" value="26"></label>
       <label>Time between pings <output id="o-gap"></output><input type="range" id="s-gap" min="0.2" max="1.6" step="0.05" value="0.55"></label>
       <label>Wobble in flight <output id="o-wobble"></output><input type="range" id="s-wobble" min="0" max="160" step="5" value="55"></label>
-      <label>Ball speed <output id="o-speed"></output><input type="range" id="s-speed" min="220" max="560" step="10" value="340"></label>
+      <label>Ball speed at the start <output id="o-speed"></output><input type="range" id="s-speed" min="220" max="560" step="10" value="340"></label>
+      <label class="ck"><input type="checkbox" id="c-calm"> Faster means steadier</label>
+      <p class="small" id="calmnote" hidden>The faster the ball goes, the less it wobbles in flight, the less it scatters off a paddle and the more often the pings come, so the cloud is tighter. At twice the starting speed the wobble and the scatter are a quarter of what they were, and the pings are twice as frequent.</p>
       <label>The computer <select id="foe"><option value="odds">plays the odds</option><option value="ping">chases the latest ping</option></select></label>
     </div>
   </aside>
@@ -51,7 +53,7 @@ description: "AI-generated. A game of Pong where you never see the ball, only a 
   <div><h3>What the cloud is</h3><p>Each dot is a guess at the ball’s position and velocity, and there are 320 of them. They move by the same random rules as the real ball. At each ping, guesses near the measurement are copied and the others die out. This is called a particle filter, and it approximates Bayes’ rule.</p></div>
   <div><h3>The exact cloud</h3><p>Set the cloud to “worked out exactly” and there are no guesses. The game stores the probability of about 240,000 combinations of position and velocity, spreads it as time passes, and multiplies it by the evidence at each ping. The grid is fine but not infinitely fine, so there is still a small rounding error. Your paddle’s cloud, if it is unknown, is still made of guesses.</p></div>
   <div><h3>Silence is evidence</h3><p>You always notice when the ball meets a paddle. So if a guess reaches a paddle and nothing happens, that guess was wrong and it disappears. The cloud learns something even between pings.</p></div>
-  <div><h3>Can you trust the percentage?</h3><p>It is the share of the cloud that would hit your paddle if you kept it still. In a test of about 35,000 shots with 320 guesses at the starting settings, the ball came back as often as the percentage said, to within about three points.</p></div>
+  <div><h3>Can you trust the percentage?</h3><p>It is the share of the cloud that would hit your paddle if you kept it still. In a test of about 32,000 shots with 320 guesses at the starting settings, the ball came back as often as the percentage said, to within about three points.</p></div>
   <div><h3>With unknown wind</h3><p>No single percentage is right without odds for the wind. The game shows the lowest and highest chance over the winds still possible. These are called lower and upper probabilities. The computer picks the spot whose lowest chance is best.</p></div>
   <div><h3>With an unknown paddle</h3><p>There are now two clouds, and the percentage allows for both. Hitting the ball is evidence as well. It tells you that your paddle was where the ball was, so both clouds shrink at once.</p></div>
 </section>

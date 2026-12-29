@@ -1,7 +1,7 @@
 {
 const { W, H, LEFT, RIGHT, HALF, R, DT, WAYS, clamp } = Pong, $ = i => document.getElementById(i), cv = $('cv'), ctx = cv.getContext('2d');
-const o = { speed: 340, fog: 26, gap: .55, wobble: 55, wind: 0, grip: .65, exact: false }, WIN = 7, COL = { '-1': '#1a3fa8', 0: '#555555', 1: '#d06a00' };
-let tall = false, K = 1, state = 'idle', demo = false, w = null, pads = [H / 2, H / 2], aim = [H / 2, H / 2], score = [0, 0], dir = 1, left = 0, acc = 0, last = 0, ticks = 0, fc = null, flash = null, keys = {}, end = null;
+const o = { speed: 340, fog: 26, gap: .55, wobble: 55, wind: 0, grip: .65, calm: false, exact: false }, WIN = 7, COL = { '-1': '#1a3fa8', 0: '#555555', 1: '#d06a00' };
+let tall = false, K = 1, state = 'idle', demo = false, w = null, pads = [H / 2, H / 2], aim = [H / 2, H / 2], push = [0, 0], score = [0, 0], dir = 1, left = 0, acc = 0, last = 0, ticks = 0, fc = null, flash = null, keys = {}, end = null;
 const you = () => demo ? 'The left computer' : 'You', foe = () => demo ? 'the right computer' : 'the computer';
 
 // ---- court: wide on computers, upright on phones with your paddle at the bottom
@@ -18,11 +18,11 @@ function names() {
 
 // ---- one point
 let lost = false;
-function newPoint() { w = Pong.serve(o, dir); if (lost) Pong.equip(w, pads[0]); dir = -dir; fc = Pong.forecast(w); end = null; flash = null; ticks = 0; names(); }
+function newPoint() { w = Pong.serve(o, dir); if (lost) Pong.equip(w, pads[0]); dir = -dir; fc = Pong.forecast(w); push = [0, 0]; end = null; flash = null; ticks = 0; names(); }
 function tick() {
   const e = Pong.tick(w);
   if (e) {
-    if (Math.abs(e.y - pads[e.side]) <= Pong.REACH) { flash = { side: e.side, y: e.y, t: 1 }; Pong.hit(w, e.side, pads[e.side]); fc = Pong.forecast(w); }
+    if (Math.abs(e.y - pads[e.side]) <= Pong.REACH) { flash = { side: e.side, y: e.y, t: 1 }; Pong.hit(w, e.side, pads[e.side], push[e.side]); fc = Pong.forecast(w); }
     else { score[1 - e.side]++; end = { side: e.side, y: e.y, by: Math.round(Math.abs(e.y - pads[e.side]) - Pong.REACH) }; state = 'shown'; left = 1.9; say(); return; }
   }
   if (ticks++ % 6 === 0) {
@@ -30,9 +30,10 @@ function tick() {
     // Computers know only the cloud and the pings. They wait in the middle when the ball is going away.
     aim[1 - s] = H / 2; aim[s] = $('foe').value === 'ping' && !(demo && s === 0) ? (w.ping ? w.ping.y : H / 2) : Pong.best(fc); say();
   }
-  const push = (keys.down ? 1 : 0) - (keys.up ? 1 : 0); if (push && !demo) aim0 = w.me ? clamp(aim0 + push * 600 * DT, HALF, H - HALF) : clamp(pads[0] + push * 60, 0, H);
+  const key = (keys.down ? 1 : 0) - (keys.up ? 1 : 0), was = pads.slice(); if (key && !demo) aim0 = w.me ? clamp(aim0 + key * 600 * DT, HALF, H - HALF) : clamp(pads[0] + key * 60, 0, H);
   if (w.me) { Pong.steer(w, goal()); pads[0] = w.me.y; } else pads[0] = Pong.toward(pads[0], goal(), (demo ? 330 : 900) * DT);
   pads[1] = Pong.toward(pads[1], aim[1], 330 * DT);
+  push = pads.map((p, i) => i || !w.me ? Pong.pushing(push[i], p - was[i], DT) : w.me.v);
   if (flash && (flash.t -= DT * 2.5) <= 0) flash = null;
 }
 let aim0 = H / 2;
@@ -85,6 +86,7 @@ for (const k in FMT) { const s = $('s-' + k), show = () => { o[k] = +s.value; $(
 // Switching a setting on or off replays the point, since the clouds have to start again.
 $('c-wind').onchange = e => { o.wind = e.target.checked ? 90 : 0; $('windnote').hidden = !e.target.checked; replay(); };
 $('c-lost').onchange = e => { lost = e.target.checked; $('lostnote').hidden = !lost; aim0 = pads[0]; replay(); };
+$('c-calm').onchange = e => { o.calm = e.target.checked; $('calmnote').hidden = !o.calm; };
 function replay() { if (w) { dir = w.ball.vx > 0 ? 1 : -1; newPoint(); if (state === 'shown') state = 'play'; if (was === 'shown') was = 'play'; } names(); draw(); }
 $('kind').onchange = e => { o.exact = e.target.value === 'exact'; $('exactnote').hidden = !o.exact; replay(); }; $('kind').value = 'dots';
 // The circles that spread from each ping and each hit. The homepage court follows this choice.
@@ -92,7 +94,7 @@ let pulse = true; try { pulse = localStorage.getItem('pong-pulse') !== 'off'; } 
 $('c-pulse').checked = pulse;
 $('c-pulse').onchange = e => { pulse = e.target.checked; try { localStorage.setItem('pong-pulse', pulse ? 'on' : 'off'); } catch (_) {} draw(); };
 $('c-land').onchange = $('c-ball').onchange = () => draw();
-$('c-wind').checked = $('c-lost').checked = $('c-land').checked = $('c-ball').checked = false;
+$('c-wind').checked = $('c-lost').checked = $('c-calm').checked = $('c-land').checked = $('c-ball').checked = false;
 
 // ---- drawing
 const disc = (x, y, r) => { const [a, b] = pt(x, y); ctx.beginPath(); ctx.arc(a, b, r * K, 0, 7); };

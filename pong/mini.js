@@ -2,7 +2,7 @@
 {
 const { W, H, LEFT, RIGHT, HALF, REACH, R, DT } = Pong, cv = Home.canvas(), ctx = cv.getContext('2d');
 const o = { speed: 300, fog: 26, gap: .55, wobble: 55, wind: 0 };
-let w, pads = [H / 2, H / 2], aim = [H / 2, H / 2], score = [0, 0], dir = 1, n = 0, rest = 0, flash = null, acc = 0;
+let w, pads = [H / 2, H / 2], aim = [H / 2, H / 2], push = [0, 0], score = [0, 0], dir = 1, n = 0, rest = 0, flash = null, acc = 0;
 let pulse = true; try { pulse = localStorage.getItem('pong-pulse') !== 'off'; } catch (_) {}
 const serve = () => { if (Math.max(...score) >= 7) score = [0, 0]; w = Pong.serve(o, dir); dir = -dir; n = 0; };
 function tick() {
@@ -10,10 +10,10 @@ function tick() {
   const e = Pong.tick(w);
   if (e) {
     if (Math.abs(e.y - pads[e.side]) > REACH) { score[1 - e.side]++; rest = 1.6; return; }
-    flash = { side: e.side, y: e.y, t: 1 }; Pong.hit(w, e.side, pads[e.side]);
+    flash = { side: e.side, y: e.y, t: 1 }; Pong.hit(w, e.side, pads[e.side], push[e.side]);
   }
   if (n++ % 6 === 0) { const s = w.ball.vx > 0 ? 1 : 0; aim[1 - s] = H / 2; aim[s] = Pong.best(Pong.forecast(w)); }
-  pads = pads.map((p, i) => Pong.toward(p, aim[i], 330 * DT));
+  const was = pads; pads = pads.map((p, i) => Pong.toward(p, aim[i], 330 * DT)); push = pads.map((p, i) => Pong.pushing(push[i], p - was[i], DT));
   if (flash && (flash.t -= DT * 2.5) <= 0) flash = null;
 }
 function draw() {
